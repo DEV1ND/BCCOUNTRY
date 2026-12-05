@@ -111,7 +111,7 @@ async function initializeD1() {
   }
   readyForWrites = true;
 }
-const ready = initializeD1();
+const ready = process.env.SKIP_D1_INIT === "1" ? Promise.resolve() : initializeD1();
 
 const db = {
   prepare(sql) {
