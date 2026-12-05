@@ -8,6 +8,20 @@ const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.Gui
 const xpCooldown=new Map();
 const app=express();
 app.use(express.json({limit:"32kb"}));
+app.disable("x-powered-by");
+app.use((req,res,next)=>{
+  res.setHeader("X-Content-Type-Options","nosniff");
+  res.setHeader("Referrer-Policy","strict-origin-when-cross-origin");
+  res.setHeader("X-Frame-Options","DENY");
+  res.setHeader("Permissions-Policy","camera=(), microphone=(), geolocation=()");
+  if(req.path.startsWith("/auth/")||req.path.startsWith("/api/")){
+    res.setHeader("X-Robots-Tag","noindex, nofollow, noarchive");
+    res.setHeader("Cache-Control","no-store, max-age=0");
+    res.setHeader("Pragma","no-cache");
+  }
+  next();
+});
+app.get("/robots.txt",(_,res)=>res.type("text/plain").send("User-agent: *\nDisallow: /auth/\nDisallow: /api/\n"));
 app.use((req,res,next)=>{ready.then(()=>next()).catch(error=>{console.error("Database is not ready:",error);res.status(503).json({error:"데이터베이스 연결을 준비하고 있습니다. 잠시 후 다시 시도해 주세요."});});});
 const crypto=require("node:crypto");
 const oauthStates=new Map();
