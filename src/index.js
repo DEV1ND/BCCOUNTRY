@@ -109,7 +109,7 @@ app.post("/api/guild/:id/ai/plan",requireDashboard,async(req,res)=>{try{
   console.error("AI plan generation error",e?.name||"Error",String(e?.message||"").slice(0,180));
   const timeout=e?.name==="TimeoutError"||e?.name==="AbortError";
   res.status(timeout?504:502).json({error:timeout?"JUCKEX 응답 시간이 초과되었습니다. 다시 시도해 주세요.":"AI 구성 생성 중 오류가 발생했습니다."});
- }}});
+ }});
 
 app.post("/api/guild/:id/ai/apply",requireDashboard,async(req,res)=>{try{
  const id=req.params.id;if(!canManage(req,id))return res.status(403).json({error:"이 서버의 관리자 권한이 없습니다."});
