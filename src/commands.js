@@ -1,4 +1,4 @@
-const {SlashCommandBuilder,PermissionFlagsBits,ChannelType,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,InteractionContextType,InstallationType} = require("discord.js");
+const {SlashCommandBuilder,PermissionFlagsBits,ChannelType,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,InteractionContextType,ApplicationIntegrationType} = require("discord.js");
 const {db,ensureUser,getUser} = require("./db");
 const cmds = [
  new SlashCommandBuilder().setName("help").setDescription("봇 명령어 안내"),
@@ -20,7 +20,7 @@ const cmds = [
  new SlashCommandBuilder().setName("suggest").setDescription("운영진에게 건의 제출").addStringOption(o=>o.setName("content").setDescription("건의 내용").setMaxLength(1500).setRequired(true))
 ];
 // Slash commands are only available inside servers, not DMs or user-install contexts.
-for (const command of cmds) command.setContexts(InteractionContextType.Guild).setIntegrationTypes(InstallationType.GuildInstall);
+for (const command of cmds) command.setContexts(InteractionContextType.Guild).setIntegrationTypes(ApplicationIntegrationType.GuildInstall);
 async function log(guild,text){
  const c=db.prepare("SELECT log_channel FROM config WHERE guild_id=?").get(guild.id);
  if(!c?.log_channel)return;
