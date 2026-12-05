@@ -45,7 +45,28 @@ client.on(Events.GuildMemberAdd,async member=>{try{
  }catch(e){console.error("Welcome event error",e);}});
 client.on(Events.InteractionCreate,async i=>{try{
  if(i.isChatInputCommand()){await run(i);return;}
- if(!i.isButton())return;
+ if(!i.isButton()&&!i.isStringSelectMenu())return;
+ if(i.isStringSelectMenu()&&i.customId==="ticket_type_select"){
+  const panel=db.prepare("SELECT * FROM ticket_panels WHERE guild_id=?").get(i.guildId);
+  if(!panel)return i.reply({content:"티켓 패널 설정을 찾을 수 없습니다. 관리자에게 알려 주세요.",ephemeral:true});
+  const existing=db.prepare("SELECT channel_id FROM tickets WHERE guild_id=? AND owner_id=? AND status!='closed'").get(i.guildId,i.user.id);
+  if(existing)return i.reply({content:"이미 처리 중인 티켓이 있습니다: <#"+existing.channel_id+">",ephemeral:true});
+  const types=JSON.parse(panel.types_json||'["일반 문의","신고","제휴","기타"]'),idx=Number(i.values[0]),ticketType=types[idx];
+  if(!ticketType)return i.reply({content:"잘못된 문의 유형입니다. 패널을 다시 이용해 주세요.",ephemeral:true});
+  const guild=i.guild,overwrites=[
+   {id:guild.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},
+   {id:i.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AttachFiles]},
+   {id:i.client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels,PermissionFlagsBits.AttachFiles]}
+  ];
+  if(panel.staff_role_id)overwrites.push({id:panel.staff_role_id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.AttachFiles]});
+  const slug=ticketType.toLowerCase().replace(/[^a-z0-9가-힣-]/g,"").replace(/\s+/g,"-").slice(0,25)||"inquiry";
+  const channel=await guild.channels.create({name:("ticket-"+slug+"-"+i.user.username.toLowerCase().replace(/[^a-z0-9-]/g,"").slice(0,35)).slice(0,95),type:ChannelType.GuildText,parent:panel.category_id||undefined,permissionOverwrites:overwrites,topic:("Ticket type: "+ticketType+" | Owner: "+i.user.id).slice(0,1024)});
+  db.prepare("INSERT INTO tickets(channel_id,guild_id,owner_id,created_at,ticket_type) VALUES(?,?,?,?,?)").run(channel.id,guild.id,i.user.id,Date.now(),ticketType);
+  const controls=new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("ticket_claim_btn").setLabel("담당하기").setStyle(ButtonStyle.Primary),new ButtonBuilder().setCustomId("ticket_close").setLabel("티켓 닫기").setStyle(ButtonStyle.Danger));
+  await channel.send({content:i.user.toString(),embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle("🎫 문의가 접수되었습니다").setDescription("문의 내용을 자세히 작성해 주세요. 운영진이 확인 후 답변합니다.").addFields({name:"문의 유형",value:ticketType,inline:true},{name:"작성자",value:i.user.tag,inline:true},{name:"상태",value:"접수",inline:true}).setFooter({text:"Someone’s Heaven Support"}).setTimestamp()],components:[controls],allowedMentions:{users:[i.user.id]}});
+  await require("./commands").log(guild,"🎫 새 티켓 생성 · "+ticketType+" · <#"+channel.id+"> · 작성자 <@"+i.user.id+">");
+  return i.reply({content:"문의 티켓을 만들었습니다: "+channel,ephemeral:true});
+ }
  if(i.customId==="ticket_create"){
   const panel=db.prepare("SELECT * FROM ticket_panels WHERE guild_id=?").get(i.guildId);
   if(!panel)return i.reply({content:"티켓 패널 설정을 찾을 수 없습니다. 관리자에게 알려 주세요.",ephemeral:true});
