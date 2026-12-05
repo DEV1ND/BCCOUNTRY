@@ -64,7 +64,7 @@ app.post("/api/guild/:id/ai/apply",requireDashboard,async(req,res)=>{try{
  const me=await guild.members.fetchMe();if(!me.permissions.has(PermissionFlagsBits.ManageChannels)||!me.permissions.has(PermissionFlagsBits.ManageRoles))return res.status(403).json({error:"봇에 채널 관리와 역할 관리 권한이 필요합니다."});
  const plan=req.body?.plan;if(!plan||!Array.isArray(plan.categories)||!Array.isArray(plan.roles))return res.status(400).json({error:"미리보기 계획이 올바르지 않습니다."});
  if(plan.categories.length>8||plan.roles.length>12)return res.status(400).json({error:"카테고리는 8개, 역할은 12개까지만 한 번에 만들 수 있습니다."});
- const cleanName=v=>String(v||"").trim().replace(/[\\r\\n]/g," ").slice(0,90);
+ const cleanName=v=>String(v||"").trim().replace(/[\r\n]/g," ").slice(0,90);
  const existingChannels=new Set(guild.channels.cache.map(c=>c.name.toLowerCase()));
  const existingRoles=new Set(guild.roles.cache.map(r=>r.name.toLowerCase()));
  const created={categories:[],channels:[],roles:[]},skipped=[];
