@@ -4,6 +4,14 @@ fs.mkdirSync("data", { recursive: true });
 const db = new Database("data/nexus.sqlite");
 db.pragma("journal_mode = WAL");
 db.exec(`
+CREATE TABLE IF NOT EXISTS dashboard_users (
+ user_id TEXT PRIMARY KEY, username TEXT NOT NULL, global_name TEXT, avatar TEXT,
+ email TEXT, email_verified INTEGER NOT NULL DEFAULT 0,
+ first_login INTEGER NOT NULL, last_login INTEGER NOT NULL, login_count INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS admin_audit (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, admin_id TEXT NOT NULL, action TEXT NOT NULL, created_at INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS config (
  guild_id TEXT PRIMARY KEY, welcome_channel TEXT, log_channel TEXT,
  suggestion_channel TEXT, ticket_category TEXT, welcome_text TEXT DEFAULT '환영합니다 {user}님!',
