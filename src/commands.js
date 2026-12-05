@@ -26,7 +26,7 @@ async function log(guild,text){
 async function run(i){
  const n=i.commandName,g=i.guild,u=i.user;
  if(n==="ping")return i.reply({content:"🏓 Pong!",ephemeral:true});
- if(n==="help")return i.reply({embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle("NEXUS BOT").setDescription("**커뮤니티**\n/rank · /leaderboard · /balance · /daily · /ticket · /suggest\n\n**관리**\n/warn · /warnings · /timeout · /kick · /ban · /clear\n\n**설정**\n/config")],ephemeral:true});
+ if(n==="help")return i.reply({embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle("Someone’s Heaven").setDescription("**커뮤니티**\n/rank · /leaderboard · /balance · /daily · /ticket · /suggest\n\n**관리**\n/warn · /warnings · /timeout · /kick · /ban · /clear\n\n**설정**\n/config")],ephemeral:true});
  if(!g)return i.reply({content:"서버에서 사용해 주세요.",ephemeral:true});
  ensureUser.run(g.id,u.id);
  if(n==="rank"){const m=getUser.get(g.id,u.id),level=Math.floor(Math.sqrt(m.xp/100));return i.reply({embeds:[new EmbedBuilder().setColor(0x57F287).setTitle(u.username+"님의 레벨").addFields({name:"레벨",value:String(level),inline:true},{name:"경험치",value:m.xp+" XP",inline:true})]});}
