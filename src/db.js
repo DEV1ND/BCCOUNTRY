@@ -1,0 +1,27 @@
+const Database = require("better-sqlite3");
+const fs = require("node:fs");
+fs.mkdirSync("data", { recursive: true });
+const db = new Database("data/nexus.sqlite");
+db.pragma("journal_mode = WAL");
+db.exec(`
+CREATE TABLE IF NOT EXISTS config (
+ guild_id TEXT PRIMARY KEY, welcome_channel TEXT, log_channel TEXT,
+ suggestion_channel TEXT, ticket_category TEXT, welcome_text TEXT DEFAULT '환영합니다 {user}님!'
+);
+CREATE TABLE IF NOT EXISTS users (
+ guild_id TEXT NOT NULL, user_id TEXT NOT NULL, xp INTEGER NOT NULL DEFAULT 0,
+ coins INTEGER NOT NULL DEFAULT 0, last_daily INTEGER NOT NULL DEFAULT 0,
+ PRIMARY KEY(guild_id,user_id)
+);
+CREATE TABLE IF NOT EXISTS warnings (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, user_id TEXT NOT NULL,
+ moderator_id TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tickets (
+ channel_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, owner_id TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL
+);
+`);
+const ensureUser = db.prepare("INSERT OR IGNORE INTO users(guild_id,user_id) VALUES(?,?)");
+const getUser = db.prepare("SELECT * FROM users WHERE guild_id=? AND user_id=?");
+module.exports = {db,ensureUser,getUser};
