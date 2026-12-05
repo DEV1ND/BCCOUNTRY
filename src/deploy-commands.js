@@ -1,3 +1,4 @@
+process.env.SKIP_D1_INIT="1";
 require("dotenv").config();
 const {REST,Routes}=require("discord.js");
 const {cmds}=require("./commands");
