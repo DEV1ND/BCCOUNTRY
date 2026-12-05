@@ -110,7 +110,7 @@ client.on(Events.InteractionCreate,async i=>{try{
   const transcript=new AttachmentBuilder(Buffer.from(lines.join("\n"),"utf8"),{name:"ticket-"+i.channel.id+"-transcript.txt"});
   const cfg=db.prepare("SELECT log_channel FROM config WHERE guild_id=?").get(i.guildId);
   const logChannel=cfg?.log_channel?await i.guild.channels.fetch(cfg.log_channel).catch(()=>null):null;
-  if(logChannel?.isTextBased())await logChannel.send({content:"📄 티켓 대화 기록 · <#"+i.channelId+"> · 작성자 <@"+t.owner_id+">",files:[transcript]}).catch(e=>console.error("Ticket transcript delivery failed",e));
+  if(logChannel?.isTextBased())await logChannel.send({content:"📄 티켓 대화 기록 · <#"+i.channelId+"> · 작성자 <@"+t.owner_id+">",files:[transcript]}).catch(e=>console.error("Ticket transcript delivery failed",e));else await i.channel.send({content:"📄 티켓 대화 기록을 이 채널에 보관합니다.",files:[transcript]}).catch(e=>console.error("Ticket transcript fallback failed",e));
   db.prepare("UPDATE tickets SET status='closed' WHERE channel_id=?").run(i.channelId);
   await i.channel.permissionOverwrites.edit(t.owner_id,{ViewChannel:true,SendMessages:false,ReadMessageHistory:true}).catch(()=>{});
   await i.channel.setName(("closed-"+i.channel.name).slice(0,100)).catch(()=>{});
