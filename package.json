@@ -1,5 +1,5 @@
 {
-  "name": "nexus-community-bot",
+  "name": "someones-heaven-bot",
   "version": "1.0.0",
   "private": true,
   "type": "commonjs",
@@ -9,7 +9,7 @@
     "deploy": "node src/deploy-commands.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": "22.x"
   },
   "dependencies": {
     "discord.js": "^14.19.3",
