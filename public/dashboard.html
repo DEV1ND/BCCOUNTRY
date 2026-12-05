@@ -78,7 +78,7 @@
 <footer class="footer">Someone’s Heaven · Community Management</footer>
 </main>
 <script>
-const $=id=>document.getElementById(id);let guildId="",data=null,isAdmin=false;
+const styleFix=document.createElement("style");styleFix.textContent="#page-members table{min-width:760px;table-layout:auto}#page-members th,#page-members td{white-space:nowrap;word-break:keep-all;overflow-wrap:normal}#page-members th:nth-child(3),#page-members td:nth-child(3){min-width:90px}";document.head.append(styleFix);const $=id=>document.getElementById(id);let guildId="",data=null,isAdmin=false;
 function dateText(v){return v?new Date(v).toLocaleString("ko-KR"):"-"}
 async function loadMembers(){try{const r=await api("/api/admin/users");const body=$("member-rows");body.innerHTML="";if(!r.users.length){body.innerHTML='<tr><td colspan="6" style="padding:18px">아직 로그인한 회원이 없습니다.</td></tr>';return}for(const u of r.users){const tr=document.createElement("tr");tr.style.borderTop="1px solid var(--line)";const vals=[(u.global_name||u.username)+" (@"+u.username+")",u.email||"제공되지 않음",u.email?(u.email_verified?"인증됨":"미인증"):"-",dateText(u.first_login),dateText(u.last_login),String(u.login_count)];for(const v of vals){const td=document.createElement("td");td.style.padding="10px";td.textContent=v;tr.append(td)}body.append(tr)}}catch(e){notice(e.message,true)}}
 $("refresh-members").addEventListener("click",loadMembers);
