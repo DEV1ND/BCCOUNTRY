@@ -75,14 +75,20 @@ app.post("/api/guild/:id/ai/plan",requireDashboard,async(req,res)=>{try{
   /문의|고객지원|지원|헬프|support/.test(lower)?"support":
   /창작|크리에이터|방송|작품|creator/.test(lower)?"creator":"balanced";
  const include_voice=!/(음성\s*(채널\s*)?(없이|제외|필요\s*없)|보이스\s*(없이|제외)|no\s*voice)/i.test(prompt);
+ const rawPurpose=prompt.slice(0,500).trim();
+ const purpose=rawPurpose.length>=2?rawPurpose:rawPurpose+" 구성";
+ const rawServerName=String(guild.name||"").trim().slice(0,80);
+ const serverName=rawServerName.length>=2?rawServerName:"커뮤니티";
  const upstream=await fetch(base+"/generate/discord-config",{
   method:"POST",
   headers:{"Content-Type":"application/json","X-Juckex-Config-Token":token},
-  body:JSON.stringify({purpose:prompt.slice(0,500),server_name:String(guild.name||"커뮤니티").slice(0,80),style,include_voice}),
+  body:JSON.stringify({purpose,server_name:serverName,style,include_voice}),
   signal:AbortSignal.timeout(25000)
  });
  if(!upstream.ok){
-  console.error("JUCKEX config request failed:",upstream.status);
+  const detail=(await upstream.text().catch(()=> "" )).slice(0,500);
+  console.error("JUCKEX config request failed:",upstream.status,detail);
+  if(upstream.status===422)return res.status(400).json({error:"요청 내용을 서버 구성 형식에 맞게 처리하지 못했습니다. 설명을 조금 더 구체적으로 입력해 주세요."});
   return res.status(upstream.status===401?502:503).json({error:"JUCKEX 구성 생성 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."});
  }
  const result=await upstream.json();
