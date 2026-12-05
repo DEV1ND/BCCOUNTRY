@@ -51,6 +51,48 @@ app.get("/api/guild/:id/stats",requireDashboard,(req,res)=>{try{const id=req.par
 app.get("/api/guild/:id/tickets",requireDashboard,(req,res)=>{try{const id=req.params.id;if(!canManage(req,id))return res.status(403).json({error:"이 서버의 관리자 권한이 없습니다."});const rows=db.prepare("SELECT channel_id,owner_id,status,created_at,assigned_to,ticket_type FROM tickets WHERE guild_id=? ORDER BY created_at DESC LIMIT 100").all(id);res.json({tickets:rows});}catch(e){console.error("Dashboard tickets error",e);res.status(500).json({error:"티켓 목록을 불러오지 못했습니다."});}});
 app.get("/api/guild/:id/notifications",requireDashboard,(req,res)=>{try{const id=req.params.id;if(!canManage(req,id))return res.status(403).json({error:"이 서버의 관리자 권한이 없습니다."});const since=Date.now()-30*24*60*60*1000;const events=db.prepare("SELECT * FROM (SELECT 'ticket' AS type,channel_id AS ref_id,owner_id AS actor_id,COALESCE(ticket_type,'일반 문의') AS title,'새 티켓이 접수되었습니다.' AS detail,created_at,status FROM tickets WHERE guild_id=? AND created_at>=? UNION ALL SELECT 'suggestion' AS type,CAST(id AS TEXT) AS ref_id,user_id AS actor_id,'건의사항 #'||id AS title,content AS detail,created_at,status FROM suggestions WHERE guild_id=? AND created_at>=? UNION ALL SELECT 'poll' AS type,CAST(id AS TEXT) AS ref_id,creator_id AS actor_id,question AS title,'새 투표가 등록되었습니다.' AS detail,created_at,status FROM polls WHERE guild_id=? AND created_at>=?) ORDER BY created_at DESC LIMIT 60").all(id,since,id,since,id,since);res.json({events});}catch(e){console.error("Dashboard notifications error",e);res.status(500).json({error:"알림을 불러오지 못했습니다."});}});
 app.patch("/api/guild/:id/tickets/:channelId",requireDashboard,async(req,res)=>{try{const id=req.params.id,channelId=req.params.channelId;if(!canManage(req,id))return res.status(403).json({error:"이 서버의 관리자 권한이 없습니다."});const ticket=db.prepare("SELECT * FROM tickets WHERE guild_id=? AND channel_id=?").get(id,channelId);if(!ticket)return res.status(404).json({error:"티켓을 찾을 수 없습니다."});const status=req.body?.status,assignedTo=req.body?.assigned_to;if(status!==undefined&&!["open","in_progress","waiting","closed"].includes(status))return res.status(400).json({error:"허용되지 않은 티켓 상태입니다."});if(assignedTo!==undefined&&assignedTo!==null&&(!/^\\d{17,20}$/.test(String(assignedTo))))return res.status(400).json({error:"올바른 담당자 ID가 아닙니다."});if(status!==undefined)db.prepare("UPDATE tickets SET status=? WHERE guild_id=? AND channel_id=?").run(status,id,channelId);if(assignedTo!==undefined)db.prepare("UPDATE tickets SET assigned_to=? WHERE guild_id=? AND channel_id=?").run(assignedTo,id,channelId);db.prepare("INSERT INTO admin_audit(admin_id,action,created_at) VALUES(?,?,?)").run(req.session.user.id,"guild_ticket_update:"+id+":"+channelId,Date.now());res.json({ok:true});}catch(e){console.error("Dashboard ticket update error",e);res.status(500).json({error:"티켓 변경에 실패했습니다."});}});
+
+app.get("/api/guild/:id/ai/context",requireDashboard,async(req,res)=>{try{
+ const id=req.params.id;if(!canManage(req,id))return res.status(403).json({error:"이 서버의 관리자 권한이 없습니다."});
+ const guild=await client.guilds.fetch(id).catch(()=>null);if(!guild)return res.status(404).json({error:"봇이 설치되지 않은 서버입니다."});
+ await guild.channels.fetch();await guild.roles.fetch();
+ res.json({guild:{id:guild.id,name:guild.name,memberCount:guild.memberCount},channels:guild.channels.cache.map(c=>({id:c.id,name:c.name,type:c.type,parentId:c.parentId||null})).slice(0,200),roles:guild.roles.cache.filter(r=>r.id!==guild.id).map(r=>({id:r.id,name:r.name,managed:r.managed})).slice(0,100)});
+ }catch(e){console.error("AI context error",e);res.status(500).json({error:"서버 구성을 불러오지 못했습니다."});}});
+app.post("/api/guild/:id/ai/apply",requireDashboard,async(req,res)=>{try{
+ const id=req.params.id;if(!canManage(req,id))return res.status(403).json({error:"이 서버의 관리자 권한이 없습니다."});
+ const guild=await client.guilds.fetch(id).catch(()=>null);if(!guild)return res.status(404).json({error:"봇이 설치되지 않은 서버입니다."});
+ const me=await guild.members.fetchMe();if(!me.permissions.has(PermissionFlagsBits.ManageChannels)||!me.permissions.has(PermissionFlagsBits.ManageRoles))return res.status(403).json({error:"봇에 채널 관리와 역할 관리 권한이 필요합니다."});
+ const plan=req.body?.plan;if(!plan||!Array.isArray(plan.categories)||!Array.isArray(plan.roles))return res.status(400).json({error:"미리보기 계획이 올바르지 않습니다."});
+ if(plan.categories.length>8||plan.roles.length>12)return res.status(400).json({error:"카테고리는 8개, 역할은 12개까지만 한 번에 만들 수 있습니다."});
+ const cleanName=v=>String(v||"").trim().replace(/[\\r\\n]/g," ").slice(0,90);
+ const existingChannels=new Set(guild.channels.cache.map(c=>c.name.toLowerCase()));
+ const existingRoles=new Set(guild.roles.cache.map(r=>r.name.toLowerCase()));
+ const created={categories:[],channels:[],roles:[]},skipped=[];
+ for(const item of plan.categories){
+  const name=cleanName(item?.name);if(!name)continue;
+  if(existingChannels.has(name.toLowerCase())){skipped.push("이미 존재하는 카테고리: "+name);continue;}
+  const category=await guild.channels.create({name,type:ChannelType.GuildCategory,reason:"Someone’s Heaven AI 서버 꾸미기"});
+  existingChannels.add(name.toLowerCase());created.categories.push({id:category.id,name});
+  const children=Array.isArray(item.channels)?item.channels.slice(0,8):[];
+  for(const child of children){
+   const channelName=cleanName(child?.name).toLowerCase().replace(/[^a-z0-9가-힣_-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"").slice(0,90);
+   if(!channelName||existingChannels.has(channelName))continue;
+   const channel=await guild.channels.create({name:channelName,type:ChannelType.GuildText,parent:category.id,topic:String(child?.topic||"").slice(0,900)||undefined,reason:"Someone’s Heaven AI 서버 꾸미기"});
+   existingChannels.add(channelName);created.channels.push({id:channel.id,name:channel.name,parent:name});
+  }
+ }
+ for(const item of plan.roles){
+  const name=cleanName(item?.name);if(!name)continue;
+  if(existingRoles.has(name.toLowerCase())){skipped.push("이미 존재하는 역할: "+name);continue;}
+  const raw=String(item?.color||"").replace("#","");
+  const color=/^[0-9a-fA-F]{6}$/.test(raw)?parseInt(raw,16):0x99AAB5;
+  const role=await guild.roles.create({name,color,permissions:[],reason:"Someone’s Heaven AI 서버 꾸미기"});
+  existingRoles.add(name.toLowerCase());created.roles.push({id:role.id,name});
+ }
+ db.prepare("INSERT INTO admin_audit(admin_id,action,created_at) VALUES(?,?,?)").run(req.session.user.id,"ai_server_customization:"+id+":"+created.categories.length+"c/"+created.channels.length+"ch/"+created.roles.length+"r",Date.now());
+ res.json({ok:true,created,skipped});
+ }catch(e){console.error("AI server apply error",e);res.status(500).json({error:"서버 꾸미기 적용 중 오류가 발생했습니다. 일부 항목은 이미 생성되었을 수 있습니다."});}});
+
 const server=app.listen(process.env.PORT||3000,"0.0.0.0");
 client.once(Events.ClientReady,c=>{console.log("Logged in as "+c.user.tag);c.user.setActivity("/help | Community");});
 const spamTracker=new Map();
