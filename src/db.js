@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 );
 `);
 addColumn("ALTER TABLE polls ADD COLUMN status TEXT NOT NULL DEFAULT 'open'");
+addColumn("ALTER TABLE tickets ADD COLUMN assigned_to TEXT");
 const ensureUser = db.prepare("INSERT OR IGNORE INTO users(guild_id,user_id) VALUES(?,?)");
 const getUser = db.prepare("SELECT * FROM users WHERE guild_id=? AND user_id=?");
 module.exports = {db,ensureUser,getUser};
