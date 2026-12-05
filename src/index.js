@@ -1,14 +1,14 @@
 require("dotenv").config();
 const express=require("express");
 const {Client,GatewayIntentBits,Events,EmbedBuilder,PermissionFlagsBits,ChannelType,ActionRowBuilder,ButtonBuilder,ButtonStyle,AttachmentBuilder}=require("discord.js");
-const {db}=require("./db");
+const {db,ready}=require("./db");
 const {run}=require("./commands");
 if(!process.env.DISCORD_TOKEN){console.error("DISCORD_TOKEN 환경변수가 필요합니다.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMessages,GatewayIntentBits.GuildMembers,GatewayIntentBits.MessageContent]});
 const xpCooldown=new Map();
 const app=express();
 app.use(express.json({limit:"32kb"}));
-app.use((req,res,next)=>{db.ready.then(()=>next()).catch(error=>{console.error("Database is not ready:",error);res.status(503).json({error:"데이터베이스 연결을 준비하고 있습니다. 잠시 후 다시 시도해 주세요."});});});
+app.use((req,res,next)=>{ready.then(()=>next()).catch(error=>{console.error("Database is not ready:",error);res.status(503).json({error:"데이터베이스 연결을 준비하고 있습니다. 잠시 후 다시 시도해 주세요."});});});
 const crypto=require("node:crypto");
 const oauthStates=new Map();
 const DASH_URL=process.env.DASHBOARD_URL||"https://nexus-community-bot.onrender.com";
@@ -202,4 +202,4 @@ client.on(Events.InteractionCreate,async i=>{try{
 client.on(Events.GuildCreate,g=>console.log("Joined "+g.name));
 client.on(Events.Error,e=>console.error("Discord client error",e));
 process.on("SIGTERM",async()=>{await db.flush().catch(error=>console.error("D1 flush failed:",error));server.close();client.destroy();process.exit(0);});
-db.ready.then(()=>client.login(process.env.DISCORD_TOKEN)).catch(error=>{console.error("Cloudflare D1 initialization failed:",error);process.exit(1);});
+ready.then(()=>client.login(process.env.DISCORD_TOKEN)).catch(error=>{console.error("Cloudflare D1 initialization failed:",error);process.exit(1);});
