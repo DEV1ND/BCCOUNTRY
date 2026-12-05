@@ -38,8 +38,9 @@ client.on(Events.MessageCreate,async m=>{try{
  }
  }catch(e){console.error("Message feature error",e);}});
 client.on(Events.GuildMemberAdd,async member=>{try{
- const cfg=db.prepare("SELECT welcome_channel,welcome_text,welcome_role FROM config WHERE guild_id=?").get(member.guild.id);
+ const cfg=db.prepare("SELECT welcome_channel,welcome_text,welcome_role,pending_role FROM config WHERE guild_id=?").get(member.guild.id);
  if(!cfg)return;
+ if(cfg.pending_role){const pending=await member.guild.roles.fetch(cfg.pending_role).catch(()=>null);if(pending)await member.roles.add(pending,"미인증 멤버 제한 역할").catch(()=>{});}
  if(cfg.welcome_role){const role=await member.guild.roles.fetch(cfg.welcome_role).catch(()=>null);if(role)await member.roles.add(role,"자동 환영 역할").catch(()=>{});}
  if(cfg.welcome_channel){const ch=await member.guild.channels.fetch(cfg.welcome_channel).catch(()=>null);if(ch?.isTextBased()){const message=(cfg.welcome_text||"환영합니다 {user}님! {server}에 오신 것을 환영해요!").replaceAll("{user}",member.toString()).replaceAll("{server}",member.guild.name);await ch.send({content:message,allowedMentions:{users:[member.id]}}).catch(()=>{});}}
  }catch(e){console.error("Welcome event error",e);}});
