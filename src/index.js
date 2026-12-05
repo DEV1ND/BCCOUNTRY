@@ -4,7 +4,7 @@ const {Client,GatewayIntentBits,Events,EmbedBuilder,PermissionFlagsBits}=require
 const {db}=require("./db");
 const {run}=require("./commands");
 if(!process.env.DISCORD_TOKEN){console.error("DISCORD_TOKEN 환경변수가 필요합니다.");process.exit(1);}
-const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMessages,GatewayIntentBits.GuildMembers]});
+const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMessages,GatewayIntentBits.GuildMembers,GatewayIntentBits.MessageContent]});
 const xpCooldown=new Map();
 const app=express();app.get("/",(_,res)=>res.status(200).send("Someone’s Heaven is running"));app.get("/health",(_,res)=>res.json({ok:true,bot:client.isReady()}));const server=app.listen(process.env.PORT||3000,"0.0.0.0");
 client.once(Events.ClientReady,c=>{console.log("Logged in as "+c.user.tag);c.user.setActivity("/help | Community");});
@@ -14,7 +14,7 @@ client.on(Events.MessageCreate,async m=>{try{
  const cfg=db.prepare("SELECT automod_enabled FROM config WHERE guild_id=?").get(m.guild.id);
  if(cfg?.automod_enabled){
   const key=m.guild.id+":"+m.author.id,now=Date.now(),recent=(spamTracker.get(key)||[]).filter(t=>now-t<8000);recent.push(now);spamTracker.set(key,recent);
-  const invite=/discord\\.gg\\/|discord(?:app)?\\.com\\/invite\\//i.test(m.content);
+  const invite=/(discord\.gg\/|discord(?:app)?\.com\/invite\/)/i.test(m.content);
   const spam=recent.length>=6;
   if((invite||spam)&&m.deletable){
    if(m.deletable)await m.delete().catch(()=>{});
