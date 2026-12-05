@@ -89,7 +89,11 @@ app.post("/api/guild/:id/ai/plan",requireDashboard,async(req,res)=>{try{
   const detail=(await upstream.text().catch(()=> "" )).slice(0,500);
   console.error("JUCKEX config request failed:",upstream.status,detail);
   if(upstream.status===422)return res.status(400).json({error:"요청 내용을 서버 구성 형식에 맞게 처리하지 못했습니다. 설명을 조금 더 구체적으로 입력해 주세요."});
-  return res.status(upstream.status===401?502:503).json({error:"JUCKEX 구성 생성 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."});
+  let upstreamMessage="";
+  try{upstreamMessage=String(JSON.parse(detail)?.detail||"");}catch{}
+  if(upstream.status===503&&upstreamMessage.includes("API 키"))return res.status(503).json({error:"실제 생성형 AI API 키가 JUCKEX에 설정되지 않았습니다. Render 환경변수 JUCKEX_LLM_API_KEY 설정이 필요합니다."});
+  if(upstream.status===503&&upstreamMessage)return res.status(503).json({error:upstreamMessage.slice(0,220)});
+  return res.status(upstream.status===401?502:503).json({error:"JUCKEX 생성형 AI 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."});
  }
  const result=await upstream.json();
  const config=result?.config;
