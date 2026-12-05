@@ -4,6 +4,10 @@ fs.mkdirSync("data", { recursive: true });
 const db = new Database("data/nexus.sqlite");
 db.pragma("journal_mode = WAL");
 db.exec(`
+CREATE TABLE IF NOT EXISTS dashboard_sessions (
+ session_id TEXT PRIMARY KEY, user_json TEXT NOT NULL, guilds_json TEXT NOT NULL, expires_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_dashboard_sessions_expiry ON dashboard_sessions(expires_at);
 CREATE TABLE IF NOT EXISTS dashboard_users (
  user_id TEXT PRIMARY KEY, username TEXT NOT NULL, global_name TEXT, avatar TEXT,
  email TEXT, email_verified INTEGER NOT NULL DEFAULT 0,
