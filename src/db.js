@@ -54,7 +54,6 @@ CREATE TABLE IF NOT EXISTS poll_votes (
 addColumn("ALTER TABLE polls ADD COLUMN status TEXT NOT NULL DEFAULT 'open'");
 addColumn("ALTER TABLE tickets ADD COLUMN assigned_to TEXT");
 addColumn("ALTER TABLE tickets ADD COLUMN ticket_type TEXT");
-addColumn("ALTER TABLE ticket_panels ADD COLUMN types_json TEXT NOT NULL DEFAULT '[\"일반 문의\",\"신고\",\"제휴\",\"기타\"]'");
 db.exec(`
 CREATE TABLE IF NOT EXISTS ticket_panels (
  guild_id TEXT PRIMARY KEY, panel_channel_id TEXT NOT NULL, category_id TEXT,
@@ -62,6 +61,7 @@ CREATE TABLE IF NOT EXISTS ticket_panels (
  types_json TEXT NOT NULL DEFAULT '["일반 문의","신고","제휴","기타"]', created_at INTEGER NOT NULL
 );
 `);
+addColumn("ALTER TABLE ticket_panels ADD COLUMN types_json TEXT NOT NULL DEFAULT '[\"일반 문의\",\"신고\",\"제휴\",\"기타\"]'");
 const ensureUser = db.prepare("INSERT OR IGNORE INTO users(guild_id,user_id) VALUES(?,?)");
 const getUser = db.prepare("SELECT * FROM users WHERE guild_id=? AND user_id=?");
 module.exports = {db,ensureUser,getUser};
