@@ -1,5 +1,5 @@
-# NEXUS BOT
-다중 서버용 Discord 커뮤니티 봇 (Node.js 20+, discord.js v14, SQLite)
+# Someone’s Heaven
+다중 서버용 Discord 커뮤니티 봇 (Node.js 22, discord.js v14, SQLite)
 
 ## 기능
 - 레벨/경험치 및 서버 랭킹
