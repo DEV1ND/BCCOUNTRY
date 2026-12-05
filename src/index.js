@@ -16,7 +16,7 @@ client.on(Events.MessageCreate,async m=>{try{
   const key=m.guild.id+":"+m.author.id,now=Date.now(),recent=(spamTracker.get(key)||[]).filter(t=>now-t<8000);recent.push(now);spamTracker.set(key,recent);
   const invite=/discord\\.gg\\/|discord(?:app)?\\.com\\/invite\\//i.test(m.content);
   const spam=recent.length>=6;
-  if((invite||spam)&&m.member?.moderatable){
+  if((invite||spam)&&m.deletable){
    if(m.deletable)await m.delete().catch(()=>{});
    await m.channel.send({content:m.author+" "+(invite?"초대 링크는 허용되지 않습니다.":"메시지를 너무 빠르게 보내지 말아 주세요." )}).then(msg=>setTimeout(()=>msg.delete().catch(()=>{}),5000)).catch(()=>{});
    await require("./commands").log(m.guild,"🛡️ 자동 관리: "+m.author.tag+" · "+(invite?"초대 링크 감지":"반복 도배 감지"));
