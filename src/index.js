@@ -46,6 +46,19 @@ client.on(Events.GuildMemberAdd,async member=>{try{
 client.on(Events.InteractionCreate,async i=>{try{
  if(i.isChatInputCommand()){await run(i);return;}
  if(!i.isButton()&&!i.isStringSelectMenu())return;
+ if(i.isButton()&&i.customId==="member_verify"){
+  const cfg=db.prepare("SELECT verified_role,pending_role FROM config WHERE guild_id=?").get(i.guildId);
+  if(!cfg?.verified_role)return i.reply({content:"인증 설정을 찾을 수 없습니다. 관리자에게 문의해 주세요.",ephemeral:true});
+  const member=await i.guild.members.fetch(i.user.id).catch(()=>null);
+  if(!member)return i.reply({content:"서버 멤버 정보를 확인할 수 없습니다.",ephemeral:true});
+  if(member.roles.cache.has(cfg.verified_role))return i.reply({content:"이미 인증을 완료했습니다. 환영합니다!",ephemeral:true});
+  const role=await i.guild.roles.fetch(cfg.verified_role).catch(()=>null),botTop=i.guild.members.me?.roles.highest;
+  if(!role||!botTop||role.position>=botTop.position)return i.reply({content:"인증 역할을 지급할 수 없습니다. 관리자에게 역할 순서를 확인해 달라고 요청해 주세요.",ephemeral:true});
+  await member.roles.add(role,"서버 인증 완료");
+  if(cfg.pending_role&&member.roles.cache.has(cfg.pending_role))await member.roles.remove(cfg.pending_role,"서버 인증 완료").catch(()=>{});
+  await require("./commands").log(i.guild,"🔐 인증 완료 · "+i.user.tag);
+  return i.reply({content:"✅ 인증이 완료되었습니다! 서버 이용을 환영합니다.",ephemeral:true});
+ }
  if(i.isStringSelectMenu()&&i.customId==="ticket_type_select"){
   const panel=db.prepare("SELECT * FROM ticket_panels WHERE guild_id=?").get(i.guildId);
   if(!panel)return i.reply({content:"티켓 패널 설정을 찾을 수 없습니다. 관리자에게 알려 주세요.",ephemeral:true});
