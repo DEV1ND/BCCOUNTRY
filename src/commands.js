@@ -3,6 +3,7 @@ const {db,ensureUser,getUser} = require("./db");
 const cmds = [
  new SlashCommandBuilder().setName("help").setDescription("봇 명령어 안내"),
  new SlashCommandBuilder().setName("ping").setDescription("봇 응답 확인"),
+ new SlashCommandBuilder().setName("say").setDescription("봇이 대신 메시지 보내기").addStringOption(o=>o.setName("message").setDescription("봇이 보낼 내용").setMinLength(1).setMaxLength(1900).setRequired(true)),
  new SlashCommandBuilder().setName("rank").setDescription("내 레벨과 경험치 확인"),
  new SlashCommandBuilder().setName("leaderboard").setDescription("서버 레벨 랭킹"),
  new SlashCommandBuilder().setName("balance").setDescription("내 포인트 확인"),
@@ -30,6 +31,7 @@ async function log(guild,text){
 async function run(i){
  const n=i.commandName; let g=i.guild; if(!g && i.guildId){try{g=await i.client.guilds.fetch(i.guildId);}catch(error){console.error("Guild fetch failed:",{command:n,guildId:i.guildId,code:error.code,message:error.message});}} const u=i.user;
  if(n==="ping")return i.reply({content:"🏓 Pong!",ephemeral:false});
+ if(n==="say"){const message=i.options.getString("message",true);await i.channel.send({content:message,allowedMentions:{parse:[]}});return i.reply({content:"메시지를 대신 보냈습니다.",ephemeral:true});}
  if(n==="help")return i.reply({embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle("Someone’s Heaven").setDescription("**커뮤니티**\n/rank · /leaderboard · /balance · /daily · /ticket · /suggest\n\n**관리**\n/warn · /warnings · /timeout · /kick · /ban · /clear\n\n**설정**\n/config")],ephemeral:false});
  if(!g){console.warn("Guild context missing for command", {command:n,guildId:i.guildId,context:i.context,channelId:i.channelId,appPermissions:i.appPermissions});return i.reply({content:"이 서버에 Someone’s Heaven 봇이 정식으로 추가되어 있지 않거나 서버 접근 권한이 없습니다. 서버 설정 → 앱 → 설치된 앱에서 봇이 설치되어 있는지 확인하고, 없다면 아래 초대 링크로 서버에 추가해 주세요. https://discord.com/oauth2/authorize?client_id=1578666234898030624&scope=bot%20applications.commands",ephemeral:false});}
  ensureUser.run(g.id,u.id);
