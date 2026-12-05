@@ -41,6 +41,15 @@ CREATE TABLE IF NOT EXISTS level_roles (
  guild_id TEXT NOT NULL, level INTEGER NOT NULL, role_id TEXT NOT NULL,
  PRIMARY KEY(guild_id,level)
 );
+CREATE TABLE IF NOT EXISTS polls (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, channel_id TEXT NOT NULL,
+ creator_id TEXT NOT NULL, message_id TEXT, question TEXT NOT NULL, options_json TEXT NOT NULL,
+ ends_at INTEGER NOT NULL, created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS poll_votes (
+ poll_id INTEGER NOT NULL, user_id TEXT NOT NULL, option_index INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+ PRIMARY KEY(poll_id,user_id), FOREIGN KEY(poll_id) REFERENCES polls(id) ON DELETE CASCADE
+);
 `);
 const ensureUser = db.prepare("INSERT OR IGNORE INTO users(guild_id,user_id) VALUES(?,?)");
 const getUser = db.prepare("SELECT * FROM users WHERE guild_id=? AND user_id=?");
