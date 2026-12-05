@@ -1,7 +1,9 @@
 const Database = require("better-sqlite3");
 const fs = require("node:fs");
-fs.mkdirSync("data", { recursive: true });
-const db = new Database("data/nexus.sqlite");
+const path = require("node:path");
+const DB_PATH = process.env.DB_PATH || path.join(__dirname, "../data/nexus.sqlite");
+fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+const db = new Database(DB_PATH);
 db.pragma("journal_mode = WAL");
 db.exec(`
 CREATE TABLE IF NOT EXISTS dashboard_sessions (
