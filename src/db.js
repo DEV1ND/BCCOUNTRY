@@ -6,7 +6,8 @@ db.pragma("journal_mode = WAL");
 db.exec(`
 CREATE TABLE IF NOT EXISTS config (
  guild_id TEXT PRIMARY KEY, welcome_channel TEXT, log_channel TEXT,
- suggestion_channel TEXT, ticket_category TEXT, welcome_text TEXT DEFAULT '환영합니다 {user}님!'
+ suggestion_channel TEXT, ticket_category TEXT, welcome_text TEXT DEFAULT '환영합니다 {user}님!',
+ automod_enabled INTEGER NOT NULL DEFAULT 0, welcome_role TEXT
 );
 CREATE TABLE IF NOT EXISTS users (
  guild_id TEXT NOT NULL, user_id TEXT NOT NULL, xp INTEGER NOT NULL DEFAULT 0,
@@ -20,6 +21,25 @@ CREATE TABLE IF NOT EXISTS warnings (
 CREATE TABLE IF NOT EXISTS tickets (
  channel_id TEXT PRIMARY KEY, guild_id TEXT NOT NULL, owner_id TEXT NOT NULL,
  status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL
+);
+`);
+
+function addColumn(sql){try{db.exec(sql);}catch(e){if(!String(e.message).includes("duplicate column"))throw e;}}
+addColumn("ALTER TABLE config ADD COLUMN automod_enabled INTEGER NOT NULL DEFAULT 0");
+addColumn("ALTER TABLE config ADD COLUMN welcome_role TEXT");
+db.exec(`
+CREATE TABLE IF NOT EXISTS suggestions (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, user_id TEXT NOT NULL,
+ channel_id TEXT NOT NULL, message_id TEXT, content TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS inventory (
+ guild_id TEXT NOT NULL, user_id TEXT NOT NULL, item TEXT NOT NULL,
+ quantity INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(guild_id,user_id,item)
+);
+CREATE TABLE IF NOT EXISTS level_roles (
+ guild_id TEXT NOT NULL, level INTEGER NOT NULL, role_id TEXT NOT NULL,
+ PRIMARY KEY(guild_id,level)
 );
 `);
 const ensureUser = db.prepare("INSERT OR IGNORE INTO users(guild_id,user_id) VALUES(?,?)");
