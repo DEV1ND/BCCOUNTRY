@@ -58,6 +58,59 @@ app.get("/api/guild/:id/ai/context",requireDashboard,async(req,res)=>{try{
  await guild.channels.fetch();await guild.roles.fetch();
  res.json({guild:{id:guild.id,name:guild.name,memberCount:guild.memberCount},channels:guild.channels.cache.map(c=>({id:c.id,name:c.name,type:c.type,parentId:c.parentId||null})).slice(0,200),roles:guild.roles.cache.filter(r=>r.id!==guild.id).map(r=>({id:r.id,name:r.name,managed:r.managed})).slice(0,100)});
  }catch(e){console.error("AI context error",e);res.status(500).json({error:"서버 구성을 불러오지 못했습니다."});}});
+app.post("/api/guild/:id/ai/plan",requireDashboard,async(req,res)=>{try{
+ const id=req.params.id;
+ if(!canManage(req,id))return res.status(403).json({error:"이 서버의 관리자 권한이 없습니다."});
+ const guild=await client.guilds.fetch(id).catch(()=>null);
+ if(!guild)return res.status(404).json({error:"봇이 설치되지 않은 서버입니다."});
+ const prompt=String(req.body?.prompt||"").trim();
+ if(!prompt)return res.status(400).json({error:"원하는 서버 구성을 입력해 주세요."});
+ if(prompt.length>1200)return res.status(400).json({error:"요청은 1,200자 이내로 입력해 주세요."});
+ const base=String(process.env.JUCKEX_API_URL||"").replace(/\\/+$/,"");
+ const token=process.env.JUCKEX_DISCORD_CONFIG_TOKEN;
+ if(!base||!token)return res.status(503).json({error:"JUCKEX 연결 설정이 아직 완료되지 않았습니다."});
+ const lower=prompt.toLowerCase();
+ const style=/게임|gaming|길드|e스포츠/.test(lower)?"gaming":
+  /공부|스터디|학습|study/.test(lower)?"study":
+  /문의|고객지원|지원|헬프|support/.test(lower)?"support":
+  /창작|크리에이터|방송|작품|creator/.test(lower)?"creator":"balanced";
+ const include_voice=!/(음성\\s*(채널\\s*)?(없이|제외|필요\\s*없)|보이스\\s*(없이|제외)|no\\s*voice)/i.test(prompt);
+ const upstream=await fetch(base+"/generate/discord-config",{
+  method:"POST",
+  headers:{"Content-Type":"application/json","X-Juckex-Config-Token":token},
+  body:JSON.stringify({purpose:prompt.slice(0,500),server_name:String(guild.name||"커뮤니티").slice(0,80),style,include_voice}),
+  signal:AbortSignal.timeout(25000)
+ });
+ if(!upstream.ok){
+  console.error("JUCKEX config request failed:",upstream.status);
+  return res.status(upstream.status===401?502:503).json({error:"JUCKEX 구성 생성 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."});
+ }
+ const result=await upstream.json();
+ const config=result?.config;
+ if(!config||!Array.isArray(config.categories)||!Array.isArray(config.roles))return res.status(502).json({error:"JUCKEX가 올바르지 않은 구성 형식을 반환했습니다."});
+ const plan={
+  summary:String(config.server?.description||prompt).slice(0,400),
+  categories:config.categories.slice(0,8).map(category=>({
+   name:String(category?.name||"").trim().slice(0,90),
+   channels:(Array.isArray(category?.channels)?category.channels:[]).slice(0,8).map(channel=>({
+    name:String(channel?.name||"").trim().slice(0,90),
+    type:channel?.type==="voice"?"voice":"text",
+    topic:""
+   })).filter(channel=>channel.name)
+  })).filter(category=>category.name),
+  roles:config.roles.slice(0,12).map(role=>({
+   name:String(role?.name||"").trim().slice(0,90),
+   color:/^#?[0-9a-fA-F]{6}$/.test(String(role?.color||""))?String(role.color):"#99AAB5"
+  })).filter(role=>role.name)
+ };
+ if(!plan.categories.length||!plan.roles.length)return res.status(502).json({error:"생성된 서버 구성이 비어 있습니다."});
+ res.json({ok:true,plan,generated_by:"juckex-447"});
+ }catch(e){
+  console.error("AI plan generation error",e?.name||"Error",String(e?.message||"").slice(0,180));
+  const timeout=e?.name==="TimeoutError"||e?.name==="AbortError";
+  res.status(timeout?504:502).json({error:timeout?"JUCKEX 응답 시간이 초과되었습니다. 다시 시도해 주세요.":"AI 구성 생성 중 오류가 발생했습니다."});
+ }}});
+
 app.post("/api/guild/:id/ai/apply",requireDashboard,async(req,res)=>{try{
  const id=req.params.id;if(!canManage(req,id))return res.status(403).json({error:"이 서버의 관리자 권한이 없습니다."});
  const guild=await client.guilds.fetch(id).catch(()=>null);if(!guild)return res.status(404).json({error:"봇이 설치되지 않은 서버입니다."});
@@ -77,7 +130,10 @@ app.post("/api/guild/:id/ai/apply",requireDashboard,async(req,res)=>{try{
   for(const child of children){
    const channelName=cleanName(child?.name).toLowerCase().replace(/[^a-z0-9가-힣_-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"").slice(0,90);
    if(!channelName||existingChannels.has(channelName))continue;
-   const channel=await guild.channels.create({name:channelName,type:ChannelType.GuildText,parent:category.id,topic:String(child?.topic||"").slice(0,900)||undefined,reason:"Someone’s Heaven AI 서버 꾸미기"});
+   const channelType=child?.type==="voice"?ChannelType.GuildVoice:ChannelType.GuildText;
+   const channelOptions={name:channelName,type:channelType,parent:category.id,reason:"Someone’s Heaven AI 서버 꾸미기"};
+   if(channelType===ChannelType.GuildText&&child?.topic)channelOptions.topic=String(child.topic).slice(0,900);
+   const channel=await guild.channels.create(channelOptions);
    existingChannels.add(channelName);created.channels.push({id:channel.id,name:channel.name,parent:name});
   }
  }
