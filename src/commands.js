@@ -1,4 +1,4 @@
-const {SlashCommandBuilder,PermissionFlagsBits,ChannelType,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,InteractionContextType} = require("discord.js");
+const {SlashCommandBuilder,PermissionFlagsBits,ChannelType,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,InteractionContextType,InstallationType} = require("discord.js");
 const {db,ensureUser,getUser} = require("./db");
 const cmds = [
  new SlashCommandBuilder().setName("help").setDescription("봇 명령어 안내"),
@@ -20,7 +20,7 @@ const cmds = [
  new SlashCommandBuilder().setName("suggest").setDescription("운영진에게 건의 제출").addStringOption(o=>o.setName("content").setDescription("건의 내용").setMaxLength(1500).setRequired(true))
 ];
 // Slash commands are only available inside servers, not DMs or user-install contexts.
-for (const command of cmds) command.setContexts(InteractionContextType.Guild);
+for (const command of cmds) command.setContexts(InteractionContextType.Guild).setIntegrationTypes(InstallationType.GuildInstall);
 async function log(guild,text){
  const c=db.prepare("SELECT log_channel FROM config WHERE guild_id=?").get(guild.id);
  if(!c?.log_channel)return;
@@ -28,10 +28,10 @@ async function log(guild,text){
  if(ch?.isTextBased()) await ch.send({embeds:[new EmbedBuilder().setColor(0x5865F2).setDescription(text).setTimestamp()]}).catch(()=>{});
 }
 async function run(i){
- const n=i.commandName,g=i.guild??(i.guildId?await i.client.guilds.fetch(i.guildId).catch(()=>null):null),u=i.user;
+ const n=i.commandName; let g=i.guild; if(!g && i.guildId){try{g=await i.client.guilds.fetch(i.guildId);}catch(error){console.error("Guild fetch failed:",{command:n,guildId:i.guildId,code:error.code,message:error.message});}} const u=i.user;
  if(n==="ping")return i.reply({content:"🏓 Pong!",ephemeral:false});
  if(n==="help")return i.reply({embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle("Someone’s Heaven").setDescription("**커뮤니티**\n/rank · /leaderboard · /balance · /daily · /ticket · /suggest\n\n**관리**\n/warn · /warnings · /timeout · /kick · /ban · /clear\n\n**설정**\n/config")],ephemeral:false});
- if(!g){console.warn("Guild context missing for command", {command:n,guildId:i.guildId,context:i.context,channelId:i.channelId});return i.reply({content:"서버 정보를 확인하지 못했습니다. 서버 채널에서 다시 실행해 주세요. 문제가 계속되면 관리자에게 봇 초대 및 서버 설치 상태를 확인해 달라고 해주세요.",ephemeral:false});}
+ if(!g){console.warn("Guild context missing for command", {command:n,guildId:i.guildId,context:i.context,channelId:i.channelId,appPermissions:i.appPermissions});return i.reply({content:"이 서버에 Someone’s Heaven 봇이 정식으로 추가되어 있지 않거나 서버 접근 권한이 없습니다. 서버 설정 → 앱 → 설치된 앱에서 봇이 설치되어 있는지 확인하고, 없다면 아래 초대 링크로 서버에 추가해 주세요. https://discord.com/oauth2/authorize?client_id=1578666234898030624%26scope=bot%20applications.commands",ephemeral:false});}
  ensureUser.run(g.id,u.id);
  if(n==="rank"){const m=getUser.get(g.id,u.id),level=Math.floor(Math.sqrt(m.xp/100));return i.reply({embeds:[new EmbedBuilder().setColor(0x57F287).setTitle(u.username+"님의 레벨").addFields({name:"레벨",value:String(level),inline:true},{name:"경험치",value:m.xp+" XP",inline:true})]});}
  if(n==="leaderboard"){const rows=db.prepare("SELECT user_id,xp FROM users WHERE guild_id=? ORDER BY xp DESC LIMIT 10").all(g.id);return i.reply({embeds:[new EmbedBuilder().setTitle("🏆 경험치 랭킹").setDescription(rows.length?rows.map((r,k)=>(k+1)+". <@"+r.user_id+"> — "+r.xp+" XP").join("\n"):"아직 기록이 없습니다.") ]});}
