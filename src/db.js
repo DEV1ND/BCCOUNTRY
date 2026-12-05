@@ -27,7 +27,6 @@ CREATE TABLE IF NOT EXISTS tickets (
 function addColumn(sql){try{db.exec(sql);}catch(e){if(!String(e.message).includes("duplicate column"))throw e;}}
 addColumn("ALTER TABLE config ADD COLUMN automod_enabled INTEGER NOT NULL DEFAULT 0");
 addColumn("ALTER TABLE config ADD COLUMN welcome_role TEXT");
-addColumn("ALTER TABLE polls ADD COLUMN status TEXT NOT NULL DEFAULT 'open'");
 db.exec(`
 CREATE TABLE IF NOT EXISTS suggestions (
  id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT NOT NULL, user_id TEXT NOT NULL,
@@ -52,6 +51,7 @@ CREATE TABLE IF NOT EXISTS poll_votes (
  PRIMARY KEY(poll_id,user_id), FOREIGN KEY(poll_id) REFERENCES polls(id) ON DELETE CASCADE
 );
 `);
+addColumn("ALTER TABLE polls ADD COLUMN status TEXT NOT NULL DEFAULT 'open'");
 const ensureUser = db.prepare("INSERT OR IGNORE INTO users(guild_id,user_id) VALUES(?,?)");
 const getUser = db.prepare("SELECT * FROM users WHERE guild_id=? AND user_id=?");
 module.exports = {db,ensureUser,getUser};
