@@ -26,6 +26,10 @@ const cmds = [
  new SlashCommandBuilder().setName("automod").setDescription("자동 관리 시스템 켜기/끄기").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).addBooleanOption(o=>o.setName("enabled").setDescription("자동 관리 활성화 여부").setRequired(true)),
  new SlashCommandBuilder().setName("welcome").setDescription("환영 채널과 메시지 설정").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).addChannelOption(o=>o.setName("channel").setDescription("환영 메시지를 보낼 채널").addChannelTypes(ChannelType.GuildText).setRequired(true)).addStringOption(o=>o.setName("message").setDescription("{user}, {server} 사용 가능").setMaxLength(500)).addRoleOption(o=>o.setName("role").setDescription("신규 멤버에게 자동 지급할 역할")),
  new SlashCommandBuilder().setName("levelrole").setDescription("레벨 달성 보상 역할 설정").setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles).addIntegerOption(o=>o.setName("level").setDescription("필요 레벨 (1~100)").setMinValue(1).setMaxValue(100).setRequired(true)).addRoleOption(o=>o.setName("role").setDescription("지급할 역할").setRequired(true))
+ ,new SlashCommandBuilder().setName("serverinfo").setDescription("현재 서버 정보 확인"),
+ new SlashCommandBuilder().setName("userinfo").setDescription("서버 멤버 정보 확인").addUserOption(o=>o.setName("user").setDescription("조회할 멤버")),
+ new SlashCommandBuilder().setName("avatar").setDescription("멤버 프로필 사진 보기").addUserOption(o=>o.setName("user").setDescription("조회할 멤버"))
+
 ];
 // Slash commands are only available inside servers, not DMs or user-install contexts.
 for (const command of cmds) command.setContexts(InteractionContextType.Guild).setIntegrationTypes(ApplicationIntegrationType.GuildInstall);
@@ -63,5 +67,40 @@ async function run(i){
  if(n==="automod"){const enabled=i.options.getBoolean("enabled");db.prepare("INSERT INTO config(guild_id,automod_enabled) VALUES(?,?) ON CONFLICT(guild_id) DO UPDATE SET automod_enabled=excluded.automod_enabled").run(g.id,enabled?1:0);return i.reply({content:"자동 관리 시스템을 "+(enabled?"활성화":"비활성화")+"했습니다. (초대 링크 및 반복 도배 감지)",ephemeral:false});}
  if(n==="welcome"){const ch=i.options.getChannel("channel"),message=i.options.getString("message")||"환영합니다 {user}님! {server}에 오신 것을 환영해요 🎉",role=i.options.getRole("role");db.prepare("INSERT INTO config(guild_id,welcome_channel,welcome_text,welcome_role) VALUES(?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET welcome_channel=excluded.welcome_channel,welcome_text=excluded.welcome_text,welcome_role=excluded.welcome_role").run(g.id,ch.id,message,role?.id||null);return i.reply({content:"환영 채널과 메시지를 설정했습니다: "+ch,ephemeral:false});}
  if(n==="levelrole"){const level=i.options.getInteger("level"),role=i.options.getRole("role");db.prepare("INSERT INTO level_roles(guild_id,level,role_id) VALUES(?,?,?) ON CONFLICT(guild_id,level) DO UPDATE SET role_id=excluded.role_id").run(g.id,level,role.id);return i.reply({content:"레벨 "+level+" 달성 보상을 "+role+" 역할로 설정했습니다.",ephemeral:false});}
+ if(n==="serverinfo"){
+  const owner=await g.fetchOwner().catch(()=>null);
+  const created=Math.floor(g.createdTimestamp/1000);
+  const embed=new EmbedBuilder().setColor(0x5865F2).setTitle("🏠 "+g.name+" 서버 정보").setThumbnail(g.iconURL({size:256})).addFields(
+   {name:"서버 소유자",value:owner?owner.user.tag:"확인 불가",inline:true},
+   {name:"서버 ID",value:g.id,inline:true},
+   {name:"멤버 수",value:g.memberCount.toLocaleString()+"명",inline:true},
+   {name:"채널 수",value:String(g.channels.cache.size),inline:true},
+   {name:"역할 수",value:String(g.roles.cache.size),inline:true},
+   {name:"생성일",value:"<t:"+created+":D> (<t:"+created+":R>)",inline:false}
+  ).setFooter({text:"Someone’s Heaven"}).setTimestamp();
+  return i.reply({embeds:[embed]});
+ }
+ if(n==="userinfo"){
+  const target=i.options.getUser("user")||u;
+  const member=await g.members.fetch(target.id).catch(()=>null);
+  const joined=member?.joinedTimestamp?Math.floor(member.joinedTimestamp/1000):null;
+  const created=Math.floor(target.createdTimestamp/1000);
+  const roles=member?member.roles.cache.filter(r=>r.id!==g.id).sort((a,b)=>b.position-a.position).first(8).map(r=>r.toString()):[];
+  const embed=new EmbedBuilder().setColor(0x5865F2).setTitle("👤 "+target.tag).setThumbnail(target.displayAvatarURL({size:256})).addFields(
+   {name:"사용자 ID",value:target.id,inline:false},
+   {name:"계정 생성",value:"<t:"+created+":D> (<t:"+created+":R>)",inline:true},
+   {name:"서버 가입",value:joined?"<t:"+joined+":D> (<t:"+joined+":R>)":"서버 멤버 정보 없음",inline:true},
+   {name:"서버 별명",value:member?.nickname||"없음",inline:true},
+   {name:"주요 역할",value:roles.length?roles.join(" "):"기본 역할만 보유",inline:false}
+  ).setFooter({text:"Someone’s Heaven"}).setTimestamp();
+  return i.reply({embeds:[embed]});
+ }
+ if(n==="avatar"){
+  const target=i.options.getUser("user")||u;
+  const url=target.displayAvatarURL({extension:"png",size:1024});
+  const embed=new EmbedBuilder().setColor(0x5865F2).setTitle(target.username+"님의 프로필 사진").setImage(url).setDescription("[원본 이미지 열기]("+url+")");
+  return i.reply({embeds:[embed]});
+ }
+
 }
 module.exports={cmds,run,log};
