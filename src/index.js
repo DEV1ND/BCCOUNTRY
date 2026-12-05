@@ -66,7 +66,7 @@ app.post("/api/guild/:id/ai/plan",requireDashboard,async(req,res)=>{try{
  const prompt=String(req.body?.prompt||"").trim();
  if(!prompt)return res.status(400).json({error:"원하는 서버 구성을 입력해 주세요."});
  if(prompt.length>1200)return res.status(400).json({error:"요청은 1,200자 이내로 입력해 주세요."});
- const base=String(process.env.JUCKEX_API_URL||"").replace(/\\/+$/,"");
+ const base=String(process.env.JUCKEX_API_URL||"").replace(/\/+$/,"");
  const token=process.env.JUCKEX_DISCORD_CONFIG_TOKEN;
  if(!base||!token)return res.status(503).json({error:"JUCKEX 연결 설정이 아직 완료되지 않았습니다."});
  const lower=prompt.toLowerCase();
@@ -74,7 +74,7 @@ app.post("/api/guild/:id/ai/plan",requireDashboard,async(req,res)=>{try{
   /공부|스터디|학습|study/.test(lower)?"study":
   /문의|고객지원|지원|헬프|support/.test(lower)?"support":
   /창작|크리에이터|방송|작품|creator/.test(lower)?"creator":"balanced";
- const include_voice=!/(음성\\s*(채널\\s*)?(없이|제외|필요\\s*없)|보이스\\s*(없이|제외)|no\\s*voice)/i.test(prompt);
+ const include_voice=!/(음성\s*(채널\s*)?(없이|제외|필요\s*없)|보이스\s*(없이|제외)|no\s*voice)/i.test(prompt);
  const upstream=await fetch(base+"/generate/discord-config",{
   method:"POST",
   headers:{"Content-Type":"application/json","X-Juckex-Config-Token":token},
