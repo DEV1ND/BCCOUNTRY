@@ -29,7 +29,6 @@ addColumn("ALTER TABLE config ADD COLUMN pending_role TEXT");
 addColumn("ALTER TABLE tickets ADD COLUMN assigned_to TEXT");
 addColumn("ALTER TABLE tickets ADD COLUMN ticket_type TEXT");
 addColumn("ALTER TABLE polls ADD COLUMN status TEXT NOT NULL DEFAULT 'open'");
-addColumn("ALTER TABLE ticket_panels ADD COLUMN types_json TEXT NOT NULL DEFAULT '[\\"일반 문의\\",\\"신고\\",\\"제휴\\",\\"기타\\"]'");
 
 const API_URL = process.env.DB_API_URL;
 const API_TOKEN = process.env.DB_API_TOKEN;
