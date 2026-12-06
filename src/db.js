@@ -74,6 +74,7 @@ async function initializeD1() {
     readyForWrites = true;
     return;
   }
+  await d1({ mode: "batch", statements: [{ sql: "CREATE TABLE IF NOT EXISTS dm_consents (guild_id TEXT NOT NULL,user_id TEXT NOT NULL,opted_at INTEGER NOT NULL,PRIMARY KEY(guild_id,user_id))" }] });
   const remoteRows = {};
   let remoteCount = 0;
   for (const table of TABLES) {
