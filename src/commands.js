@@ -41,7 +41,7 @@ const cmds = [
 
 ];
 // Slash commands are only available inside servers, not DMs or user-install contexts.
-for (const command of cmds) command.setContexts(InteractionContextType.Guild).setIntegrationTypes(ApplicationIntegrationType.GuildInstall);
+for (const command of cmds) command.setContexts(InteractionContextType.Guild,InteractionContextType.BotDM,InteractionContextType.PrivateChannel).setIntegrationTypes(ApplicationIntegrationType.GuildInstall,ApplicationIntegrationType.UserInstall);
 async function log(guild,text){
  const c=db.prepare("SELECT log_channel FROM config WHERE guild_id=?").get(guild.id);
  if(!c?.log_channel)return;
