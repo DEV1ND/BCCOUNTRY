@@ -222,6 +222,47 @@ client.on(Events.MessageCreate,async m=>{try{
   if(reward){const role=await m.guild.roles.fetch(reward.role_id).catch(()=>null);if(role&&m.member?.roles)await m.member.roles.add(role,"레벨 보상").catch(()=>{});}
  }
  }catch(e){console.error("Message feature error",e);}});
+// RexZ-inspired server structure monitoring: log channel changes without attempting privilege bypasses.
+async function reportStructureChange(guild, title, details, auditType){
+ try{
+  let actorText="실행자 확인 불가";
+  const me=guild.members.me;
+  if(me?.permissions.has(PermissionFlagsBits.ViewAuditLog)){
+   const logs=await guild.fetchAuditLogs({type:auditType,limit:5}).catch(()=>null);
+   const entry=logs?.entries.find(e=>Date.now()-e.createdTimestamp<15000);
+   if(entry?.executor)actorText=entry.executor.tag+" ("+entry.executor.id+")";
+  }
+  await require("./commands").log(guild,"🛡️ **"+title+"**\n"+details+"\n실행자: "+actorText);
+ }catch(error){console.error("Structure monitoring error:",error);}
+}
+client.on(Events.ChannelCreate,channel=>{
+ if(channel.guild)reportStructureChange(channel.guild,"채널 생성 감지","채널: #"+channel.name+" ("+channel.id+")",require("discord.js").AuditLogEvent.ChannelCreate);
+});
+client.on(Events.ChannelDelete,channel=>{
+ if(channel.guild)reportStructureChange(channel.guild,"채널 삭제 감지","삭제된 채널: "+channel.name+" ("+channel.id+")",require("discord.js").AuditLogEvent.ChannelDelete);
+});
+client.on(Events.ChannelUpdate,(oldChannel,newChannel)=>{
+ if(newChannel.guild){
+  const changes=[];
+  if(oldChannel.name!==newChannel.name)changes.push("이름: "+oldChannel.name+" → "+newChannel.name);
+  if(oldChannel.parentId!==newChannel.parentId)changes.push("카테고리 이동");
+  if(oldChannel.topic!==newChannel.topic)changes.push("채널 설명 변경");
+  if(changes.length)reportStructureChange(newChannel.guild,"채널 설정 변경 감지","채널: #"+newChannel.name+" ("+newChannel.id+")\n"+changes.join("\n"),require("discord.js").AuditLogEvent.ChannelUpdate);
+ }
+});
+client.on(Events.GuildRoleCreate,role=>{
+ reportStructureChange(role.guild,"역할 생성 감지","역할: "+role.name+" ("+role.id+")",require("discord.js").AuditLogEvent.RoleCreate);
+});
+client.on(Events.GuildRoleDelete,role=>{
+ reportStructureChange(role.guild,"역할 삭제 감지","삭제된 역할: "+role.name+" ("+role.id+")",require("discord.js").AuditLogEvent.RoleDelete);
+});
+client.on(Events.GuildRoleUpdate,(oldRole,newRole)=>{
+ const changes=[];
+ if(oldRole.name!==newRole.name)changes.push("이름 변경");
+ if(oldRole.permissions.bitfield!==newRole.permissions.bitfield)changes.push("권한 변경");
+ if(oldRole.color!==newRole.color)changes.push("색상 변경");
+ if(changes.length)reportStructureChange(newRole.guild,"역할 설정 변경 감지","역할: "+newRole.name+" ("+newRole.id+")\n"+changes.join(", "),require("discord.js").AuditLogEvent.RoleUpdate);
+});
 client.on(Events.GuildMemberAdd,async member=>{try{
  const cfg=db.prepare("SELECT welcome_channel,welcome_text,welcome_role,pending_role FROM config WHERE guild_id=?").get(member.guild.id);
  if(!cfg)return;
