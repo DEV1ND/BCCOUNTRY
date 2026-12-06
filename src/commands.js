@@ -39,7 +39,9 @@ const cmds = [
  new SlashCommandBuilder().setName("bulkdeletechannels").setDescription("특정 이름으로 시작하는 채널 최대 20개 삭제").setDefaultMemberPermissions(PermissionFlagsBits.ManageChannels).addStringOption(o=>o.setName("prefix").setDescription("삭제할 채널 이름 접두어 (예: 천상의-끝)").setMinLength(2).setMaxLength(40).setRequired(true)).addStringOption(o=>o.setName("confirm").setDescription("삭제 확인").setRequired(true).addChoices({name:"삭제 확인",value:"CONFIRM"})),
  new SlashCommandBuilder().setName("serverinfo").setDescription("현재 서버 정보 확인"),
  new SlashCommandBuilder().setName("userinfo").setDescription("서버 멤버 정보 확인").addUserOption(o=>o.setName("user").setDescription("조회할 멤버")),
- new SlashCommandBuilder().setName("avatar").setDescription("멤버 프로필 사진 보기").addUserOption(o=>o.setName("user").setDescription("조회할 멤버"))
+ new SlashCommandBuilder().setName("avatar").setDescription("멤버 프로필 사진 보기").addUserOption(o=>o.setName("user").setDescription("조회할 멤버")),
+ new SlashCommandBuilder().setName("dmoptin").setDescription("이 서버의 공지 DM 수신에 동의하기"),
+ new SlashCommandBuilder().setName("dmoptout").setDescription("이 서버의 공지 DM 수신 동의 철회하기")
 
 ];
 // Slash commands are only available inside servers, not DMs or user-install contexts.
@@ -52,6 +54,8 @@ async function log(guild,text){
 }
 async function run(i){
  const n=i.commandName; let g=i.guild; if(!g && i.guildId){try{g=await i.client.guilds.fetch(i.guildId);}catch(error){console.error("Guild fetch failed:",{command:n,guildId:i.guildId,code:error.code,message:error.message});}} const u=i.user;
+ if(n==="dmoptin"){if(!i.guildId)return i.reply({content:"서버에서만 사용할 수 있습니다.",ephemeral:true});db.prepare("INSERT INTO dm_consents(guild_id,user_id,opted_at) VALUES(?,?,?) ON CONFLICT(guild_id,user_id) DO UPDATE SET opted_at=excluded.opted_at").run(i.guildId,u.id,Date.now());return i.reply({content:"공지 DM 수신에 동의했습니다. 언제든 /dmoptout으로 철회할 수 있습니다.",ephemeral:true});}
+ if(n==="dmoptout"){if(!i.guildId)return i.reply({content:"서버에서만 사용할 수 있습니다.",ephemeral:true});db.prepare("DELETE FROM dm_consents WHERE guild_id=? AND user_id=?").run(i.guildId,u.id);return i.reply({content:"공지 DM 수신 동의를 철회했습니다.",ephemeral:true});}
  if(n==="ping")return i.reply({content:"🏓 Pong!",ephemeral:false});
  if(n==="say"){const message=i.options.getString("message",true);if(!i.guildId||!i.channelId)return i.reply({content:"/say는 서버 채널에서만 사용할 수 있습니다.",ephemeral:true});try{await i.reply({content:"메시지를 전송했습니다.",ephemeral:true});await i.followUp({content:message,ephemeral:false,allowedMentions:{parse:[]}});return;}catch(error){console.error("/say interaction send failed:",{guildId:i.guildId,channelId:i.channelId,code:error.code,message:error.message});if(i.replied||i.deferred)return i.followUp({content:"공개 메시지를 전송하지 못했습니다. 이 채널에서 앱 응답을 사용할 수 있는지 확인해 주세요.",ephemeral:true}).catch(()=>{});return i.reply({content:"메시지를 전송하지 못했습니다.",ephemeral:true}).catch(()=>{});}}
  if(n==="bulkdeletechannels"){
