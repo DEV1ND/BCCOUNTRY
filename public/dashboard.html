@@ -123,6 +123,68 @@ html,body{background:#f5f6f8}body{font-family:Inter,Pretendard,"Noto Sans KR",Ar
  .workspace-tabs{gap:20px;margin-bottom:14px}
  .workspace-tab{padding:12px 0}
 }
+
+/* Mobile-first dashboard refinements */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+img,svg,video,canvas{max-width:100%}
+@media(max-width:760px){
+ body{font-size:14px}
+ .shell{width:100%;max-width:none;margin:0;padding:0 14px 28px}
+ .top{height:58px;min-width:0;gap:8px}
+ .brand{min-width:0;gap:8px}
+ .brand-mark{width:32px;height:32px}
+ .brand-name{font-size:15px;white-space:nowrap}
+ .brand-sub{display:none}
+ .userbox{min-width:0;gap:6px}
+ .userbox #username{max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .userbox .btn{padding:7px 9px;font-size:12px}
+ .page-head{padding:17px 0 14px}
+ .page-head h1{font-size:22px;line-height:1.3}
+ .page-head p{font-size:12px}
+ .server-picker{min-width:0}
+ .picker-top{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+ .picker-top h2{font-size:23px;line-height:1.3}
+ .picker-search{width:100%;min-width:0}
+ .server-cards{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ .server-card{width:100%;min-width:0;min-height:150px;padding:16px}
+ .serverbar{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:4px 0 14px}
+ .server-info h2{font-size:17px;overflow-wrap:anywhere}
+ .server-switch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%}
+ .guild-select{width:100%;min-width:0;max-width:100%;padding:9px;font-size:13px}
+ #server-back{white-space:nowrap;padding:8px 10px;font-size:12px}
+ .layout{display:flex;flex-direction:column;gap:12px;min-width:0;padding-bottom:28px}
+ .side{position:sticky;top:0;z-index:20;display:flex;flex-direction:row;align-items:center;gap:5px;width:calc(100% + 28px);margin:0 -14px;padding:8px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+ .side::-webkit-scrollbar,.workspace-tabs::-webkit-scrollbar{display:none}
+ .side-label{display:none!important}
+ .nav{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;min-height:40px;margin:0;padding:8px 11px;border:1px solid #e7eaf0;border-radius:999px;background:#fff;font-size:12px;white-space:nowrap}
+ .nav svg{width:16px;height:16px}
+ .nav.active{background:#eaf1ff;border-color:#cbdcff}
+ .workspace-tabs{display:none!important}
+ .content{width:100%;min-width:0;max-width:100%;overflow:hidden}
+ .content-head{align-items:flex-start;gap:8px;padding:3px 0 12px;margin-bottom:13px}
+ .content-head h2{font-size:18px}
+ .section-note{font-size:12px}
+ .grid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .wide{grid-column:auto}
+ .card{width:100%;min-width:0;padding:14px;border-radius:12px}
+ .metric-card{min-height:88px}
+ .metric-value{font-size:20px}
+ .field{min-width:0}
+ .field input,.field select,.field textarea{min-width:0;font-size:14px}
+ .actions{gap:7px}
+ .actions .btn{flex:1 1 auto;min-height:40px}
+ .empty-state{padding:32px 14px}
+ .chart-row{grid-template-columns:68px minmax(0,1fr) 28px;gap:6px}
+ .footer{padding:15px 0}
+ table{display:block;max-width:100%;overflow-x:auto;white-space:nowrap}
+}
+@media(max-width:380px){
+ .shell{padding-left:11px;padding-right:11px}
+ .side{width:calc(100% + 22px);margin-left:-11px;margin-right:-11px;padding-left:9px;padding-right:9px}
+ .nav{padding:7px 9px;font-size:11px}
+ .server-switch{grid-template-columns:minmax(0,1fr) auto}
+ .content-head h2{font-size:17px}
+}
 </style>
 </head>
 <body>
@@ -263,6 +325,7 @@ async function loadTickets(){try{const r=await api("/api/guild/"+guildId+"/ticke
 async function updateTicket(channelId,change){try{await api("/api/guild/"+guildId+"/tickets/"+channelId,{method:"PATCH",body:JSON.stringify(change)});notice("티켓 정보를 업데이트했습니다.");await loadTickets();await loadStats()}catch(e){notice(e.message,true)}}
 $("refresh-stats").addEventListener("click",loadStats);setInterval(()=>{if(guildId&&!$("page-stats").classList.contains("hidden"))loadStats()},30000);$("refresh-tickets").addEventListener("click",loadTickets);$("refresh-notifications").addEventListener("click",loadNotifications);setInterval(()=>{if(guildId&&!$("page-notifications").classList.contains("hidden"))loadNotifications()},15000);
 document.querySelectorAll(".save").forEach(b=>b.addEventListener("click",save));
+document.querySelectorAll(".workspace-tab").forEach(tab=>tab.addEventListener("click",()=>{const target=document.querySelector('.nav[data-page="'+tab.dataset.page+'"]');if(target)target.click()}));
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".page").forEach(x=>x.classList.toggle("hidden",x.id!=="page-"+b.dataset.page));if(b.dataset.page==="members")loadMembers();if(b.dataset.page==="audit")loadAudit();if(b.dataset.page==="bot-control")loadBotStatus();if(b.dataset.page==="stats")loadStats();if(b.dataset.page==="tickets")loadTickets();if(b.dataset.page==="notifications")loadNotifications()}));
 async function openGuild(id){try{await loadGuild(id);$("server-picker").classList.add("hidden");$("serverbar").classList.remove("hidden");$("workspace-layout").classList.remove("hidden");$("guild-select").value=id;$("page-head-title").textContent="서버 관리";}catch(e){notice(e.message,true)}}$("rail-home").addEventListener("click",()=>{$("server-back").click()});$("server-back").addEventListener("click",()=>{$("server-picker").classList.remove("hidden");$("serverbar").classList.add("hidden");$("workspace-layout").classList.add("hidden")});$("guild-select").addEventListener("change",e=>loadGuild(e.target.value).catch(x=>notice(x.message,true)));
 $("publish-verify").addEventListener("click",async()=>{try{const r=await api("/api/guild/"+guildId+"/verification-panel",{method:"POST",body:"{}"});notice("인증 패널을 게시했습니다.");window.open(r.url,"_blank")}catch(e){notice(e.message,true)}});
