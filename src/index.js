@@ -2,11 +2,11 @@ require("dotenv").config();
 const express=require("express");
 const {Client,GatewayIntentBits,Events,EmbedBuilder,PermissionFlagsBits,ChannelType,ActionRowBuilder,ButtonBuilder,ButtonStyle,AttachmentBuilder}=require("discord.js");
 const {db,ready}=require("./db");
-const {run}=require("./commands");
+const {run,cmds}=require("./commands");
 if(!process.env.DISCORD_TOKEN){console.error("DISCORD_TOKEN 환경변수가 필요합니다.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMessages,GatewayIntentBits.GuildMembers,GatewayIntentBits.MessageContent]});
 let botState="starting",botLastError=null;
-async function startDiscordBot(){if(client.isReady()){botState="online";return {ok:true,status:botState};}if(botState==="connecting")return {ok:true,status:botState};if(!process.env.DISCORD_TOKEN)throw new Error("DISCORD_TOKEN 환경변수가 필요합니다.");botState="connecting";botLastError=null;try{await client.login(process.env.DISCORD_TOKEN);return {ok:true,status:botState};}catch(error){botState="offline";botLastError=String(error.message||error).slice(0,240);throw error;}}
+async function startDiscordBot(){if(client.isReady()){botState="online";return {ok:true,status:botState};}if(botState==="connecting")return {ok:true,status:botState};if(!process.env.DISCORD_TOKEN)throw new Error("DISCORD_TOKEN 환경변수가 필요합니다.");botState="connecting";botLastError=null;try{await client.login(process.env.DISCORD_TOKEN);if(client.application){await client.application.commands.set(cmds.map(command=>command.toJSON()));console.log("Global slash commands synced:",cmds.length);}return {ok:true,status:botState};}catch(error){botState="offline";botLastError=String(error.message||error).slice(0,240);throw error;}}
 function stopDiscordBot(){if(!client.isReady()&&botState==="offline")return {ok:true,status:botState};client.destroy();botState="offline";return {ok:true,status:botState};}
 const xpCooldown=new Map();
 const app=express();
