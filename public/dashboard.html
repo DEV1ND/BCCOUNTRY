@@ -185,6 +185,53 @@ img,svg,video,canvas{max-width:100%}
  .server-switch{grid-template-columns:minmax(0,1fr) auto}
  .content-head h2{font-size:17px}
 }
+
+/* Mobile layout correction: prevent clipped headings and oversized rows */
+*,*::before,*::after{box-sizing:border-box}
+@media(max-width:760px){
+ html,body{overflow-x:hidden!important;width:100%;max-width:100%}
+ .shell{display:block;width:100%;max-width:100%;min-width:0;margin:0;padding:0 16px 32px!important;overflow:clip}
+ .top{width:100%;min-width:0;height:auto;min-height:68px;padding:12px 0;gap:10px;flex-wrap:wrap;align-items:center}
+ .brand{flex:1 1 150px;min-width:0;max-width:100%}
+ .brand>div{min-width:0}
+ .brand-name{display:block;max-width:100%;font-size:15px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+ .userbox{flex:0 1 auto;min-width:0;margin-left:auto;gap:8px;justify-content:flex-end}
+ .userbox #username{display:block;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .userbox .btn{white-space:nowrap}
+ .page-head{display:block;width:100%;min-width:0;margin:0;padding:22px 0 18px;overflow-wrap:anywhere}
+ .page-head h1{font-size:25px;line-height:1.28;margin:5px 0 7px;overflow-wrap:break-word}
+ .page-head p{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+ .server-picker,.server-picker *{min-width:0}
+ .server-picker{width:100%;padding:12px 0 28px}
+ .picker-top{display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-bottom:18px}
+ .picker-top h2{font-size:24px;line-height:1.25;overflow-wrap:anywhere}
+ .picker-search{width:100%;max-width:100%}
+ .server-cards{grid-template-columns:minmax(0,1fr);width:100%}
+ .server-card{width:100%;max-width:100%}
+ .serverbar{width:100%;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:10px 0 18px}
+ .server-info{width:100%;min-width:0}
+ .server-info h2{font-size:19px;line-height:1.35;overflow-wrap:anywhere}
+ .server-switch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;width:100%;gap:8px}
+ .server-switch .guild-select{width:100%;max-width:100%;min-width:0}
+ #server-back{max-width:100%;white-space:nowrap}
+ .layout{display:flex;flex-direction:column;gap:0;width:100%;min-width:0;padding:0 0 32px}
+ .side{position:sticky;top:0;z-index:30;display:flex;flex-direction:row;align-items:center;width:calc(100% + 32px);max-width:none;margin:0 -16px 18px;padding:9px 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:rgba(247,248,250,.97);overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ .side .nav{flex:0 0 auto;width:auto;max-width:none;white-space:nowrap}
+ .content{display:block;width:100%;max-width:100%;min-width:0;overflow:visible}
+ .content-head{width:100%;min-width:0;display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px}
+ .content-head>div{min-width:0;flex:1 1 180px}
+ .content-head h2{font-size:19px;line-height:1.35;overflow-wrap:anywhere}
+ .grid{display:grid;grid-template-columns:minmax(0,1fr);width:100%;min-width:0}
+ .card,.metric-card,.field{width:100%;min-width:0;max-width:100%}
+ .workspace-tabs{display:none!important}
+}
+@media(max-width:390px){
+ .shell{padding-left:12px!important;padding-right:12px!important}
+ .side{width:calc(100% + 24px);margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px}
+ .brand-name{font-size:14px}
+ .userbox #username{max-width:60px}
+ .page-head h1{font-size:23px}
+}
 </style>
 </head>
 <body>
