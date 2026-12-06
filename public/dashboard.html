@@ -249,6 +249,16 @@ img,svg,video,canvas{max-width:100%}
 .command-result small{color:var(--muted);white-space:nowrap}
 .command-empty{padding:20px 12px;text-align:center;color:var(--muted);font-size:13px}
 @media(max-width:760px){.command-open{padding:8px 10px;margin-left:0}.command-open span{display:none}.command-open kbd{display:none}.top{flex-wrap:wrap}.command-overlay{padding:10vh 10px 16px}.command-panel{border-radius:13px}}
+
+.health-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap}
+.health-dot{width:8px;height:8px;border-radius:50%;background:#a0a7b4;box-shadow:0 0 0 3px #a0a7b41a}
+.health-chip[data-state="online"]{color:#16834a;border-color:#bfe7ce;background:#f0fbf4}
+.health-chip[data-state="online"] .health-dot{background:#1ca45c;box-shadow:0 0 0 3px #1ca45c20}
+.health-chip[data-state="offline"]{color:#b45309;border-color:#f4d4a6;background:#fff9ed}
+.health-chip[data-state="offline"] .health-dot{background:#d97706;box-shadow:0 0 0 3px #d9770620}
+.health-chip[data-state="error"]{color:#b42318;border-color:#f1c1bd;background:#fff5f4}
+.health-chip[data-state="error"] .health-dot{background:#d92d20}
+@media(max-width:760px){.health-chip{padding:7px 9px;font-size:11px}.top{gap:7px}.command-open{margin-left:auto}}
 </style>
 </head>
 <body>
@@ -265,6 +275,7 @@ img,svg,video,canvas{max-width:100%}
   <div><div class="brand-name">Someone’s Heaven</div><div class="brand-sub">COMMUNITY MANAGEMENT</div></div>
  </div>
  <div id="userbox" class="userbox hidden"><span id="username"></span><button class="btn" id="logout">로그아웃</button></div>
+<button class="health-chip" id="health-chip" type="button" data-state="checking" title="봇 연결 상태 자동 확인"><span class="health-dot"></span><span id="health-label">상태 확인 중</span></button>
 <button class="btn command-open" id="command-open" type="button" aria-haspopup="dialog">⌕ <span>빠른 검색</span> <kbd>Ctrl K</kbd></button>
 </header>
 <div class="command-overlay hidden" id="command-overlay" role="dialog" aria-modal="true" aria-label="빠른 검색">
@@ -398,6 +409,7 @@ async function updateTicket(channelId,change){try{await api("/api/guild/"+guildI
 $("refresh-stats").addEventListener("click",loadStats);setInterval(()=>{if(guildId&&!$("page-stats").classList.contains("hidden"))loadStats()},30000);$("refresh-tickets").addEventListener("click",loadTickets);$("refresh-notifications").addEventListener("click",loadNotifications);setInterval(()=>{if(guildId&&!$("page-notifications").classList.contains("hidden"))loadNotifications()},15000);
 document.querySelectorAll(".save").forEach(b=>b.addEventListener("click",save));
 
+async function refreshHealth(){const chip=$("health-chip"),label=$("health-label");if(!chip||document.visibilityState==="hidden")return;try{const response=await fetch("/health",{cache:"no-store",credentials:"same-origin"});if(!response.ok)throw new Error("HTTP "+response.status);const state=await response.json();chip.dataset.state=state.bot?"online":"offline";label.textContent=state.bot?"봇 온라인":"봇 오프라인";chip.title="웹 서비스 연결 정상 · Discord 봇 "+(state.bot?"온라인":"오프라인")+" · 눌러서 새로고침"}catch(error){chip.dataset.state="error";label.textContent="연결 확인 실패";chip.title="상태 확인 실패: "+error.message}}$("health-chip").addEventListener("click",refreshHealth);refreshHealth();setInterval(refreshHealth,20000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshHealth()});
 const commandOverlay=$("command-overlay"),commandInput=$("command-input"),commandResults=$("command-results");
 function closeCommand(){commandOverlay.classList.add("hidden");commandInput.value=""}
 function renderCommandResults(){
