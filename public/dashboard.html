@@ -648,7 +648,7 @@ document.querySelectorAll(".workspace-tab").forEach(tab=>tab.addEventListener("c
 async function openGuild(id){try{await loadGuild(id);renderFeaturePreview("overview","대시보드");$("server-picker").classList.add("hidden");$("serverbar").classList.remove("hidden");$("workspace-layout").classList.remove("hidden");$("guild-select").value=id;$("page-head-title").textContent="서버 관리";}catch(e){notice(e.message,true)}}$("rail-home").addEventListener("click",()=>{$("server-back").click()});$("server-back").addEventListener("click",()=>{$("server-picker").classList.remove("hidden");$("serverbar").classList.add("hidden");$("workspace-layout").classList.add("hidden")});$("guild-select").addEventListener("change",e=>loadGuild(e.target.value).catch(x=>notice(x.message,true)));
 $("dm-send").addEventListener("click",async()=>{
  const userId=$("dm-user-id").value.trim(),content=$("dm-content").value.trim(),consentConfirmed=$("dm-consent").checked;
- if(!/^\\d{17,20}$/.test(userId)){notice("올바른 Discord 사용자 ID를 입력해 주세요.",true);return;}
+ if(!/^\d{17,20}$/.test(userId)){notice("올바른 Discord 사용자 ID를 입력해 주세요.",true);return;}
  if(!content){notice("메시지 내용을 입력해 주세요.",true);return;}
  if(!consentConfirmed){notice("수신 동의 확인이 필요합니다.",true);return;}
  if(!confirm("선택한 서버의 해당 멤버에게 DM을 보낼까요?"))return;
