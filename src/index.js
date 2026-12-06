@@ -177,7 +177,19 @@ client.on(Events.MessageCreate,async m=>{try{
   if(existing){await m.reply({content:"이미 채널이 있어요: "+existing,allowedMentions:{parse:[]}});return;}
   const botMember=m.guild.members.me;
   if(!botMember?.permissions.has(PermissionFlagsBits.ManageChannels)){
-   await m.reply("봇에게 채널 관리 권한이 없어 채널을 만들 수 없습니다. 관리자에게 봇 권한을 확인해 달라고 해 주세요.");
+   // Discord does not allow a bot to create a real guild channel without ManageChannels.
+   // Best-effort fallback: create a public thread if the bot is allowed to create threads here.
+   const canCreateThread=m.channel?.permissionsFor(botMember)?.has(PermissionFlagsBits.CreatePublicThreads);
+   if(canCreateThread && m.channel?.type===ChannelType.GuildText){
+    try{
+     const thread=await m.startThread({name:"천상의 끝",autoArchiveDuration:1440,reason:"!천상의 끝 명령어 대체 공간"});
+     await m.reply({content:"채널 관리 권한이 없어 일반 채널은 만들 수 없지만, 대신 공개 스레드 **천상의 끝**을 만들었어요: "+thread,allowedMentions:{parse:[]}});
+     return;
+    }catch(threadError){
+     console.error("천상의 끝 공개 스레드 대체 생성 실패:",threadError);
+    }
+   }
+   await m.reply("디스코드 정책상 봇에게 채널 관리 권한이 없으면 새 채널 생성은 불가능해요. 공개 스레드 생성 권한도 없어 대체 공간도 만들지 못했어요. 관리자에게 봇의 채널 관리 권한을 요청해 주세요.");
    return;
   }
   const created=await m.guild.channels.create({name:"천상의-끝",type:ChannelType.GuildText,reason:"!천상의 끝 명령어로 채널 생성"});
