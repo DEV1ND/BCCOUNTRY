@@ -117,7 +117,8 @@ async function run(i){
   const sent=await panelChannel.send({embeds:[panelEmbed],components:[new ActionRowBuilder().addComponents(menu)]});
   db.prepare("INSERT INTO ticket_panels(guild_id,panel_channel_id,category_id,staff_role_id,title,description,types_json,created_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(guild_id) DO UPDATE SET panel_channel_id=excluded.panel_channel_id,category_id=excluded.category_id,staff_role_id=excluded.staff_role_id,title=excluded.title,description=excluded.description,types_json=excluded.types_json,created_at=excluded.created_at").run(g.id,panelChannel.id,category?.id||null,staffRole?.id||null,title,description,JSON.stringify(types),Date.now());
   await log(g,"🎫 티켓 패널 설치 · "+panelChannel+" · 담당 "+u.tag);
-  return i.reply({content:"티켓 패널을 "+panelChannel+"에 게시했습니다.\n"+sent.url,ephemeral:true});
+  const dmSent=await u.send({embeds:[new EmbedBuilder().setColor(0x57F287).setTitle("🎫 티켓 패널 생성 완료").setDescription("서버 **"+g.name+"**의 "+panelChannel+" 채널에 문의 패널을 게시했습니다.").addFields({name:"패널 링크",value:sent.url}).setTimestamp()]}).then(()=>true).catch(()=>false);
+  return i.reply({content:dmSent?"✅ 패널 생성 완료 안내를 개인 메시지로 보냈습니다.":"⚠️ 패널은 생성됐지만 개인 메시지를 보낼 수 없습니다. DM 수신 설정을 확인해 주세요.",ephemeral:true});
  }
  if(n==="ticketadd"||n==="ticketremove"){
   if(!i.memberPermissions?.has(PermissionFlagsBits.ManageChannels))return i.reply({content:"채널 관리 권한이 필요합니다.",ephemeral:true});
