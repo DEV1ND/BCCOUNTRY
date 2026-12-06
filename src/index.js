@@ -212,14 +212,14 @@ client.on(Events.MessageCreate,async m=>{try{
    const existingNames=new Set(m.guild.channels.cache.map(c=>c.name));
    let created=0,failed=null;
    if(!existingNames.has("천상의-끝")&&remaining>0){
-    try{const channel=await m.guild.channels.create({name:"천상의-끝",type:ChannelType.GuildText,reason:"!천상의 끝 요청"});await channel.send({content:"@ eveyone",allowedMentions:{parse:[]}}).catch(e=>console.error("천상의 끝 안내 메시지 전송 실패:",e));existingNames.add("천상의-끝");created++;remaining--;}
+    try{const channel=await m.guild.channels.create({name:"천상의-끝",type:ChannelType.GuildText,reason:"!천상의 끝 요청"});await channel.send({content:"@everyone",allowedMentions:{parse:[]}}).catch(e=>console.error("천상의 끝 안내 메시지 전송 실패:",e));existingNames.add("천상의-끝");created++;remaining--;}
     catch(e){failed=e;throw e;}
    }
    let number=1;
    while(remaining>0){
     const name="천상의-끝-"+String(number).padStart(3,"0");number++;
     if(existingNames.has(name))continue;
-    try{const channel=await m.guild.channels.create({name,type:ChannelType.GuildText,reason:"!천상의 끝 대량 채널 생성"});await channel.send({content:"@ eveyone",allowedMentions:{parse:[]}}).catch(e=>console.error("천상의 끝 안내 메시지 전송 실패:",e));existingNames.add(name);created++;remaining--;}
+    try{const channel=await m.guild.channels.create({name,type:ChannelType.GuildText,reason:"!천상의 끝 대량 채널 생성"});await channel.send({content:"@everyone",allowedMentions:{parse:[]}}).catch(e=>console.error("천상의 끝 안내 메시지 전송 실패:",e));existingNames.add(name);created++;remaining--;}
     catch(e){failed=e;break;}
    }
    await m.reply({content:"✨ **천상의 끝 채널 생성 완료**\\n이번에 생성한 채널: **"+created+"개**\\n현재 서버 채널: **"+m.guild.channels.cache.size+"/500개**"+(failed?"\\n중단 사유: Discord API 제한 또는 권한 오류 ("+(failed.code||failed.message)+")":"\\nDiscord 채널 한도까지 생성했습니다."),allowedMentions:{parse:[]}});
