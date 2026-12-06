@@ -232,6 +232,23 @@ img,svg,video,canvas{max-width:100%}
  .userbox #username{max-width:60px}
  .page-head h1{font-size:23px}
 }
+
+.command-open{margin-left:auto;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.command-open kbd,.command-input-row kbd{font:11px/1.4 inherit;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:2px 5px;background:var(--soft)}
+.command-overlay{position:fixed;inset:0;z-index:200;background:#11182775;display:flex;align-items:flex-start;justify-content:center;padding: min(16vh,120px) 16px 24px}
+.command-overlay.hidden{display:none}
+.command-panel{width:min(560px,100%);max-height:min(70vh,620px);overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 24px 80px #0f172a35;color:var(--ink)}
+.command-input-row{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.command-input-row>span{font-size:22px;color:var(--muted)}
+.command-input-row input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--ink);font-size:15px}
+.command-input-row button{border:0;background:transparent;color:var(--muted);font-size:23px;padding:0 4px}
+.command-hint{padding:10px 16px 4px;color:var(--muted);font-size:12px}
+.command-results{overflow:auto;max-height:52vh;padding:6px 8px 10px}
+.command-result{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:0;border-radius:9px;background:transparent;text-align:left;color:var(--ink)}
+.command-result:hover,.command-result:focus{background:var(--pale);outline:0}
+.command-result small{color:var(--muted);white-space:nowrap}
+.command-empty{padding:20px 12px;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:760px){.command-open{padding:8px 10px;margin-left:0}.command-open span{display:none}.command-open kbd{display:none}.top{flex-wrap:wrap}.command-overlay{padding:10vh 10px 16px}.command-panel{border-radius:13px}}
 </style>
 </head>
 <body>
@@ -248,7 +265,15 @@ img,svg,video,canvas{max-width:100%}
   <div><div class="brand-name">Someone’s Heaven</div><div class="brand-sub">COMMUNITY MANAGEMENT</div></div>
  </div>
  <div id="userbox" class="userbox hidden"><span id="username"></span><button class="btn" id="logout">로그아웃</button></div>
+<button class="btn command-open" id="command-open" type="button" aria-haspopup="dialog">⌕ <span>빠른 검색</span> <kbd>Ctrl K</kbd></button>
 </header>
+<div class="command-overlay hidden" id="command-overlay" role="dialog" aria-modal="true" aria-label="빠른 검색">
+ <div class="command-panel">
+  <div class="command-input-row"><span aria-hidden="true">⌕</span><input id="command-input" type="search" placeholder="메뉴 또는 서버 검색..." autocomplete="off"><kbd>ESC</kbd><button type="button" id="command-close" aria-label="닫기">×</button></div>
+  <div class="command-hint">메뉴로 이동하거나 관리할 서버를 바로 여세요.</div>
+  <div id="command-results" class="command-results"></div>
+ </div>
+</div>
 <section class="page-head"><div class="eyebrow">CONTROL PANEL</div><h1 id="page-head-title">서버 관리</h1><p>필요한 설정을 한곳에서 간편하게 관리하세요.</p></section>
 
 <section id="login" class="login-card">
@@ -372,8 +397,21 @@ async function loadTickets(){try{const r=await api("/api/guild/"+guildId+"/ticke
 async function updateTicket(channelId,change){try{await api("/api/guild/"+guildId+"/tickets/"+channelId,{method:"PATCH",body:JSON.stringify(change)});notice("티켓 정보를 업데이트했습니다.");await loadTickets();await loadStats()}catch(e){notice(e.message,true)}}
 $("refresh-stats").addEventListener("click",loadStats);setInterval(()=>{if(guildId&&!$("page-stats").classList.contains("hidden"))loadStats()},30000);$("refresh-tickets").addEventListener("click",loadTickets);$("refresh-notifications").addEventListener("click",loadNotifications);setInterval(()=>{if(guildId&&!$("page-notifications").classList.contains("hidden"))loadNotifications()},15000);
 document.querySelectorAll(".save").forEach(b=>b.addEventListener("click",save));
+
+const commandOverlay=$("command-overlay"),commandInput=$("command-input"),commandResults=$("command-results");
+function closeCommand(){commandOverlay.classList.add("hidden");commandInput.value=""}
+function renderCommandResults(){
+ const q=commandInput.value.trim().toLowerCase();commandResults.innerHTML="";let count=0;
+ const add=(label,kind,run,sub="")=>{if(q&&!label.toLowerCase().includes(q)&&!sub.toLowerCase().includes(q))return;const b=document.createElement("button");b.type="button";b.className="command-result";const left=document.createElement("span");left.textContent=label;const right=document.createElement("small");right.textContent=kind+(sub?" · "+sub:"");b.append(left,right);b.addEventListener("click",()=>{run();closeCommand()});commandResults.append(b);count++};
+ document.querySelectorAll(".nav:not([hidden])").forEach(n=>add(n.textContent.trim(),"메뉴",()=>n.click()));
+ document.querySelectorAll("#guild-select option").forEach(o=>{if(o.value)add(o.textContent,"서버",()=>openGuild(o.value),"서버 열기")});
+ if(!count){const empty=document.createElement("div");empty.className="command-empty";empty.textContent="검색 결과가 없습니다.";commandResults.append(empty)}
+}
+function openCommand(){commandOverlay.classList.remove("hidden");renderCommandResults();setTimeout(()=>commandInput.focus(),0)}
+$("command-open").addEventListener("click",openCommand);$("command-close").addEventListener("click",closeCommand);commandOverlay.addEventListener("click",e=>{if(e.target===commandOverlay)closeCommand()});commandInput.addEventListener("input",renderCommandResults);
+document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommand()}if(e.key==="Escape"&&!commandOverlay.classList.contains("hidden"))closeCommand()});
 document.querySelectorAll(".workspace-tab").forEach(tab=>tab.addEventListener("click",()=>{const target=document.querySelector('.nav[data-page="'+tab.dataset.page+'"]');if(target)target.click()}));
-document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".page").forEach(x=>x.classList.toggle("hidden",x.id!=="page-"+b.dataset.page));if(b.dataset.page==="members")loadMembers();if(b.dataset.page==="audit")loadAudit();if(b.dataset.page==="bot-control")loadBotStatus();if(b.dataset.page==="stats")loadStats();if(b.dataset.page==="tickets")loadTickets();if(b.dataset.page==="notifications")loadNotifications()}));
+document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>{$("page-head-title").textContent=b.textContent.trim();document.querySelectorAll(".nav").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".page").forEach(x=>x.classList.toggle("hidden",x.id!=="page-"+b.dataset.page));if(b.dataset.page==="members")loadMembers();if(b.dataset.page==="audit")loadAudit();if(b.dataset.page==="bot-control")loadBotStatus();if(b.dataset.page==="stats")loadStats();if(b.dataset.page==="tickets")loadTickets();if(b.dataset.page==="notifications")loadNotifications()}));
 async function openGuild(id){try{await loadGuild(id);$("server-picker").classList.add("hidden");$("serverbar").classList.remove("hidden");$("workspace-layout").classList.remove("hidden");$("guild-select").value=id;$("page-head-title").textContent="서버 관리";}catch(e){notice(e.message,true)}}$("rail-home").addEventListener("click",()=>{$("server-back").click()});$("server-back").addEventListener("click",()=>{$("server-picker").classList.remove("hidden");$("serverbar").classList.add("hidden");$("workspace-layout").classList.add("hidden")});$("guild-select").addEventListener("change",e=>loadGuild(e.target.value).catch(x=>notice(x.message,true)));
 $("publish-verify").addEventListener("click",async()=>{try{const r=await api("/api/guild/"+guildId+"/verification-panel",{method:"POST",body:"{}"});notice("인증 패널을 게시했습니다.");window.open(r.url,"_blank")}catch(e){notice(e.message,true)}});
 $("logout").addEventListener("click",async()=>{await fetch("/auth/logout",{method:"POST"});location.reload()});
