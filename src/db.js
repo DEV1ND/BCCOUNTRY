@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS level_roles (guild_id TEXT NOT NULL,level INTEGER NOT
 CREATE TABLE IF NOT EXISTS polls (id INTEGER PRIMARY KEY AUTOINCREMENT,guild_id TEXT NOT NULL,channel_id TEXT NOT NULL,creator_id TEXT NOT NULL,message_id TEXT,question TEXT NOT NULL,options_json TEXT NOT NULL,ends_at INTEGER NOT NULL,created_at INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'open');
 CREATE TABLE IF NOT EXISTS poll_votes (poll_id INTEGER NOT NULL,user_id TEXT NOT NULL,option_index INTEGER NOT NULL,updated_at INTEGER NOT NULL,PRIMARY KEY(poll_id,user_id),FOREIGN KEY(poll_id) REFERENCES polls(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS ticket_panels (guild_id TEXT PRIMARY KEY,panel_channel_id TEXT NOT NULL,category_id TEXT,staff_role_id TEXT,title TEXT NOT NULL,description TEXT NOT NULL,types_json TEXT NOT NULL DEFAULT '["일반 문의","신고","제휴","기타"]',created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS dm_consents (guild_id TEXT NOT NULL,user_id TEXT NOT NULL,opted_at INTEGER NOT NULL,PRIMARY KEY(guild_id,user_id));
 `);
 function addColumn(sql) { try { local.exec(sql); } catch (e) { if (!String(e.message).includes("duplicate column")) throw e; } }
 addColumn("ALTER TABLE config ADD COLUMN verification_channel TEXT");
@@ -32,7 +33,7 @@ addColumn("ALTER TABLE polls ADD COLUMN status TEXT NOT NULL DEFAULT 'open'");
 
 const API_URL = process.env.DB_API_URL;
 const API_TOKEN = process.env.DB_API_TOKEN;
-const TABLES = ["dashboard_sessions","dashboard_users","admin_audit","config","users","warnings","tickets","suggestions","inventory","level_roles","polls","poll_votes","ticket_panels"];
+const TABLES = ["dashboard_sessions","dashboard_users","admin_audit","config","users","warnings","tickets","suggestions","inventory","level_roles","polls","poll_votes","ticket_panels","dm_consents"];
 let readyForWrites = false;
 let transactionBuffer = null;
 let writeQueue = Promise.resolve();
