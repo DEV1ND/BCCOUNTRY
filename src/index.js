@@ -171,6 +171,19 @@ client.on("shardReady",()=>{botState="online";botLastError=null;});
 const spamTracker=new Map();
 client.on(Events.MessageCreate,async m=>{try{
  if(!m.guild||m.author.bot)return;
+ // Anyone may request this channel; creation uses the bot's own ManageChannels permission.
+ if(m.content.trim()==="!천상의 끝"){
+  const existing=m.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&(c.name==="천상의-끝"||c.name==="천상의 끝"));
+  if(existing){await m.reply({content:"이미 채널이 있어요: "+existing,allowedMentions:{parse:[]}});return;}
+  const botMember=m.guild.members.me;
+  if(!botMember?.permissions.has(PermissionFlagsBits.ManageChannels)){
+   await m.reply("봇에게 채널 관리 권한이 없어 채널을 만들 수 없습니다. 관리자에게 봇 권한을 확인해 달라고 해 주세요.");
+   return;
+  }
+  const created=await m.guild.channels.create({name:"천상의-끝",type:ChannelType.GuildText,reason:"!천상의 끝 명령어로 채널 생성"});
+  await m.reply({content:"✨ 요청한 채널을 만들었어요: "+created+"\n채널명은 Discord 규칙에 따라 천상의-끝으로 표시됩니다.",allowedMentions:{parse:[]}});
+  return;
+ }
  const cfg=db.prepare("SELECT automod_enabled FROM config WHERE guild_id=?").get(m.guild.id);
  if(cfg?.automod_enabled){
   const key=m.guild.id+":"+m.author.id,now=Date.now(),recent=(spamTracker.get(key)||[]).filter(t=>now-t<8000);recent.push(now);spamTracker.set(key,recent);
