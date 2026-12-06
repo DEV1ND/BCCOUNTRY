@@ -295,6 +295,23 @@ body{background:radial-gradient(ellipse at 8% 0%,rgba(191,219,254,.34),transpare
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+/* Dark glass theme */
+body.dark-glass{--ink:#edf3ff;--muted:#a9b7cc;--line:rgba(164,190,226,.17);--card:rgba(20,31,49,.72);--soft:rgba(31,46,68,.82);--pale:rgba(59,91,135,.22);background:radial-gradient(ellipse at 8% 0%,rgba(36,79,146,.28),transparent 34%),radial-gradient(ellipse at 100% 22%,rgba(58,47,118,.24),transparent 30%),#0b1220;color:var(--ink)}
+body.dark-glass .top,body.dark-glass .side{background:rgba(13,23,39,.78);border-color:rgba(164,190,226,.14)}
+body.dark-glass .btn,body.dark-glass .health-chip,body.dark-glass .command-open,body.dark-glass .rail-home,body.dark-glass .rail-server{color:#e7efff;background:linear-gradient(145deg,rgba(43,62,89,.86),rgba(20,33,53,.78));border-color:rgba(177,203,239,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 5px 18px rgba(0,0,0,.2)}
+body.dark-glass .btn.primary{background:linear-gradient(135deg,#4385ff,#2459d8);color:#fff}
+body.dark-glass .nav{color:#c4d1e5;background:rgba(28,43,65,.55)}
+body.dark-glass .nav.active{color:#eaf2ff;background:linear-gradient(135deg,rgba(45,91,161,.55),rgba(33,53,84,.72));border-color:rgba(117,167,243,.36)}
+body.dark-glass .card,body.dark-glass .login-card{background:rgba(20,31,49,.72);border-color:rgba(164,190,226,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 30px rgba(0,0,0,.22)}
+body.dark-glass .field input,body.dark-glass .field select,body.dark-glass .field textarea,body.dark-glass .guild-select{background:rgba(10,19,33,.68);color:#edf3ff;border-color:rgba(164,190,226,.2)}
+body.dark-glass .command-panel{background:rgba(15,26,43,.94);border-color:rgba(164,190,226,.2);color:#edf3ff}
+body.dark-glass .command-input-row input{color:#edf3ff}
+body.dark-glass .command-result{color:#edf3ff}
+body.dark-glass .command-result:hover{background:rgba(63,101,158,.24)}
+body.dark-glass .side .nav{background:rgba(22,35,54,.88)}
+.theme-toggle{width:40px;height:40px;display:inline-grid;place-items:center;border-radius:13px;font-size:17px;cursor:pointer;flex:none}
+@media(max-width:760px){.theme-toggle{width:38px;height:38px}}
 </style>
 </head>
 <body>
@@ -311,6 +328,7 @@ body{background:radial-gradient(ellipse at 8% 0%,rgba(191,219,254,.34),transpare
   <div><div class="brand-name">Someone’s Heaven</div><div class="brand-sub">COMMUNITY MANAGEMENT</div></div>
  </div>
  <div id="userbox" class="userbox hidden"><span id="username"></span><button class="btn" id="logout">로그아웃</button></div>
+<button class="btn theme-toggle" id="theme-toggle" type="button" aria-label="다크 글래스 테마 전환" title="테마 전환">☾</button>
 <button class="health-chip" id="health-chip" type="button" data-state="checking" title="봇 연결 상태 자동 확인"><span class="health-dot"></span><span id="health-label">상태 확인 중</span></button>
 <button class="btn command-open" id="command-open" type="button" aria-haspopup="dialog">⌕ <span>빠른 검색</span> <kbd>Ctrl K</kbd></button>
 </header>
@@ -446,6 +464,7 @@ $("refresh-stats").addEventListener("click",loadStats);setInterval(()=>{if(guild
 document.querySelectorAll(".save").forEach(b=>b.addEventListener("click",save));
 
 async function refreshHealth(){const chip=$("health-chip"),label=$("health-label");if(!chip||document.visibilityState==="hidden")return;try{const response=await fetch("/health",{cache:"no-store",credentials:"same-origin"});if(!response.ok)throw new Error("HTTP "+response.status);const state=await response.json();chip.dataset.state=state.bot?"online":"offline";label.textContent=state.bot?"봇 온라인":"봇 오프라인";chip.title="웹 서비스 연결 정상 · Discord 봇 "+(state.bot?"온라인":"오프라인")+" · 눌러서 새로고침"}catch(error){chip.dataset.state="error";label.textContent="연결 확인 실패";chip.title="상태 확인 실패: "+error.message}}$("health-chip").addEventListener("click",refreshHealth);refreshHealth();setInterval(refreshHealth,20000);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refreshHealth()});
+const themeButton=$("theme-toggle");function applyTheme(mode){document.body.classList.toggle("dark-glass",mode==="dark");themeButton.textContent=mode==="dark"?"☀":"☾";themeButton.setAttribute("aria-label",mode==="dark"?"라이트 테마로 전환":"다크 글래스 테마로 전환");try{localStorage.setItem("sh-dashboard-theme",mode)}catch{}}let savedTheme="light";try{savedTheme=localStorage.getItem("sh-dashboard-theme")||"light"}catch{}applyTheme(savedTheme);themeButton.addEventListener("click",()=>applyTheme(document.body.classList.contains("dark-glass")?"light":"dark"));
 const commandOverlay=$("command-overlay"),commandInput=$("command-input"),commandResults=$("command-results");
 function closeCommand(){commandOverlay.classList.add("hidden");commandInput.value=""}
 function renderCommandResults(){
