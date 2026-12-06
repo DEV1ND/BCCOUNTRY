@@ -172,36 +172,30 @@ client.on("shardReady",()=>{botState="online";botLastError=null;});
 const spamTracker=new Map();
 client.on(Events.MessageCreate,async m=>{try{
  if(!m.guild||m.author.bot)return;
- // Anyone may request this channel; creation uses the bot's own ManageChannels permission.
+ // 서버 전체 채널 정리: 서버 소유자만 2단계 확인 후 실행할 수 있습니다.
  if(m.content.trim()==="!천상의 공허"){
-  if(!m.member?.permissions.has(PermissionFlagsBits.ManageChannels)){
-   await m.reply("이 명령어는 채널 관리 권한이 있는 관리자만 사용할 수 있어요.");
-   return;
-  }
+  if(m.author.id!==m.guild.ownerId){await m.reply("이 명령어는 서버 소유자만 사용할 수 있어요.");return;}
   const botMember=m.guild.members.me??await m.guild.members.fetchMe();
-  if(!botMember.permissions.has(PermissionFlagsBits.ManageChannels)){
-   await m.reply("봇에게 채널 관리 권한이 필요해요.");
-   return;
-  }
+  if(!botMember.permissions.has(PermissionFlagsBits.ManageChannels)){await m.reply("봇에게 채널 관리 권한이 필요해요.");return;}
+  globalThis.__heavenCleanupConfirm ??= new Map();
+  globalThis.__heavenCleanupConfirm.set(m.guild.id,{userId:m.author.id,channelId:m.channelId,expiresAt:Date.now()+30000});
+  await m.reply("⚠️ **서버 전체 채널 삭제 확인**\\n현재 명령어 채널을 제외한 모든 채널(텍스트·음성·포럼·카테고리 등)을 삭제합니다. 복구할 수 없습니다.\\n진행하려면 30초 안에 이 채널에서 `!천상의 공허 확인` 을 입력하세요.");
+  return;
+ }
+ if(m.content.trim()==="!천상의 공허 확인"){
+  const pending=globalThis.__heavenCleanupConfirm?.get(m.guild.id);
+  if(m.author.id!==m.guild.ownerId||!pending||pending.userId!==m.author.id||pending.channelId!==m.channelId||pending.expiresAt<Date.now()){globalThis.__heavenCleanupConfirm?.delete(m.guild.id);await m.reply("확인 요청이 없거나 만료되었습니다. 먼저 `!천상의 공허` 를 입력해 주세요.");return;}
+  globalThis.__heavenCleanupConfirm.delete(m.guild.id);
+  const botMember=m.guild.members.me??await m.guild.members.fetchMe();
+  if(!botMember.permissions.has(PermissionFlagsBits.ManageChannels)){await m.reply("봇에게 채널 관리 권한이 필요해요.");return;}
+  await m.reply("🧹 서버 전체 채널 정리를 시작합니다. 현재 명령어 채널은 보존합니다.");
   try{
    await m.guild.channels.fetch();
-   const targets=[...m.guild.channels.cache.values()]
-    .filter(ch=>ch.type===ChannelType.GuildText&&ch.name.startsWith("천상의-끝")&&ch.id!==m.channelId)
-    .slice(0,20);
-   if(!targets.length){
-    await m.reply("삭제할 **천상의-끝** 채널이 없습니다. 현재 명령어 채널은 보호됩니다.");
-    return;
-   }
+   const targets=[...m.guild.channels.cache.values()].filter(ch=>ch.id!==m.channelId).sort((a,b)=>(a.type===ChannelType.GuildCategory?1:0)-(b.type===ChannelType.GuildCategory?1:0));
    let deleted=0,failed=0;
-   for(const ch of targets){
-    try{await ch.delete("!천상의 공허 requested by "+m.author.tag);deleted++;}
-    catch(error){failed++;console.error("천상의 공허 channel delete failed:",{channelId:ch.id,code:error.code,message:error.message});}
-   }
-   await m.reply("🧹 **천상의 공허 실행 완료**\\n삭제된 채널: **"+deleted+"개**\\n실패: **"+failed+"개**\\n한 번에 최대 20개씩 삭제하며, 현재 명령어 채널은 보호됩니다.");
-  }catch(error){
-   console.error("천상의 공허 failed:",{guildId:m.guild.id,code:error.code,message:error.message});
-   await m.reply("채널 삭제 중 오류가 발생했습니다. 봇 권한을 확인해 주세요.");
-  }
+   for(const ch of targets){try{await ch.delete("Server owner confirmed !천상의 공허 cleanup: "+m.author.tag);deleted++;}catch(error){failed++;console.error("천상의 공허 channel delete failed:",{channelId:ch.id,channelName:ch.name,code:error.code,message:error.message});}}
+   await m.channel.send("✅ **전체 채널 정리 완료**\\n삭제: **"+deleted+"개** · 실패: **"+failed+"개**\\n현재 명령어 채널은 보존했습니다.");
+  }catch(error){console.error("천상의 공허 failed:",{guildId:m.guild.id,code:error.code,message:error.message});await m.channel.send("채널 정리 중 오류가 발생했습니다. 봇 권한과 역할 순서를 확인해 주세요.").catch(()=>{});}
   return;
  }
  if(m.content.trim()==="!천상의 끝"){
