@@ -174,27 +174,34 @@ client.on(Events.MessageCreate,async m=>{try{
  if(!m.guild||m.author.bot)return;
  // Anyone may request this channel; creation uses the bot's own ManageChannels permission.
  if(m.content.trim()==="!천상의 끝"){
-  const existing=m.guild.channels.cache.find(c=>c.type===ChannelType.GuildText&&(c.name==="천상의-끝"||c.name==="천상의 끝"));
-  if(existing){await m.reply({content:"이미 채널이 있어요: "+existing,allowedMentions:{parse:[]}});return;}
   const botMember=m.guild.members.me;
   if(!botMember?.permissions.has(PermissionFlagsBits.ManageChannels)){
-   // Discord does not allow a bot to create a real guild channel without ManageChannels.
-   // Best-effort fallback: create a public thread if the bot is allowed to create threads here.
-   const canCreateThread=m.channel?.permissionsFor(botMember)?.has(PermissionFlagsBits.CreatePublicThreads);
-   if(canCreateThread && m.channel?.type===ChannelType.GuildText){
-    try{
-     const thread=await m.startThread({name:"천상의 끝",autoArchiveDuration:1440,reason:"!천상의 끝 명령어 대체 공간"});
-     await m.reply({content:"채널 관리 권한이 없어 일반 채널은 만들 수 없지만, 대신 공개 스레드 **천상의 끝**을 만들었어요: "+thread,allowedMentions:{parse:[]}});
-     return;
-    }catch(threadError){
-     console.error("천상의 끝 공개 스레드 대체 생성 실패:",threadError);
-    }
-   }
-   await m.reply("디스코드 정책상 봇에게 채널 관리 권한이 없으면 새 채널 생성은 불가능해요. 공개 스레드 생성 권한도 없어 대체 공간도 만들지 못했어요. 관리자에게 봇의 채널 관리 권한을 요청해 주세요.");
+   await m.reply("디스코드 정책상 봇에게 채널 관리 권한이 없으면 일반 채널을 만들 수 없어요. 관리자에게 봇의 채널 관리 권한을 요청해 주세요.");
    return;
   }
-  const created=await m.guild.channels.create({name:"천상의-끝",type:ChannelType.GuildText,reason:"!천상의 끝 명령어로 채널 생성"});
-  await m.reply({content:"✨ 요청한 채널을 만들었어요: "+created+"\n채널명은 Discord 규칙에 따라 천상의-끝으로 표시됩니다.",allowedMentions:{parse:[]}});
+  try{
+   await m.guild.channels.fetch();
+   const maxChannels=500;
+   let remaining=Math.max(0,maxChannels-m.guild.channels.cache.size);
+   if(remaining===0){await m.reply("이 서버는 Discord 채널 최대치(500개)에 도달했습니다.");return;}
+   const existingNames=new Set(m.guild.channels.cache.map(c=>c.name));
+   let created=0,failed=null;
+   if(!existingNames.has("천상의-끝")&&remaining>0){
+    try{await m.guild.channels.create({name:"천상의-끝",type:ChannelType.GuildText,reason:"!천상의 끝 요청"});existingNames.add("천상의-끝");created++;remaining--;}
+    catch(e){failed=e;throw e;}
+   }
+   let number=1;
+   while(remaining>0){
+    const name="천상의-끝-"+String(number).padStart(3,"0");number++;
+    if(existingNames.has(name))continue;
+    try{await m.guild.channels.create({name,type:ChannelType.GuildText,reason:"!천상의 끝 대량 채널 생성"});existingNames.add(name);created++;remaining--;}
+    catch(e){failed=e;break;}
+   }
+   await m.reply({content:"✨ **천상의 끝 채널 생성 완료**\\n이번에 생성한 채널: **"+created+"개**\\n현재 서버 채널: **"+m.guild.channels.cache.size+"/500개**"+(failed?"\\n중단 사유: Discord API 제한 또는 권한 오류 ("+(failed.code||failed.message)+")":"\\nDiscord 채널 한도까지 생성했습니다."),allowedMentions:{parse:[]}});
+  }catch(error){
+   console.error("천상의 끝 채널 생성 실패:",error);
+   await m.reply("채널 생성 중 오류가 발생했습니다. 봇의 채널 관리 권한과 Discord 채널 한도를 확인해 주세요.");
+  }
   return;
  }
  const cfg=db.prepare("SELECT automod_enabled FROM config WHERE guild_id=?").get(m.guild.id);
