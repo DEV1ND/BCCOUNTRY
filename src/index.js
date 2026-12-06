@@ -165,7 +165,7 @@ app.post("/api/guild/:id/ai/apply",requireDashboard,async(req,res)=>{try{
  }catch(e){console.error("AI server apply error",e);res.status(500).json({error:"서버 꾸미기 적용 중 오류가 발생했습니다. 일부 항목은 이미 생성되었을 수 있습니다."});}});
 
 const server=app.listen(process.env.PORT||3000,"0.0.0.0");
-client.once(Events.ClientReady,c=>{botState="online";botLastError=null;console.log("Logged in as "+c.user.tag);c.user.setActivity("/help | Community");});
+client.on(Events.ClientReady,c=>{botState="online";botLastError=null;console.log("Logged in as "+c.user.tag);c.user.setActivity("/help | Community");});
 client.on("shardDisconnect",()=>{if(botState!=="offline")botState="reconnecting";});
 client.on("shardReady",()=>{botState="online";botLastError=null;});
 const spamTracker=new Map();
