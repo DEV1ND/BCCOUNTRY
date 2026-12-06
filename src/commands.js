@@ -61,6 +61,20 @@ async function run(i){
   const created={categories:0,channels:0,roles:0},existing={categories:0,channels:0,roles:0};
   try{
    await g.channels.fetch();await g.roles.fetch();
+   // 서버 초기화: 기존 채널/카테고리와 봇이 관리할 수 있는 일반 역할 제거
+   const removed={channels:0,categories:0,roles:0};
+   const channelList=[...g.channels.cache.values()];
+   for(const ch of channelList.filter(c=>c.type!==ChannelType.GuildCategory)){
+    await ch.delete("Someone's Heaven community reset");removed.channels++;
+   }
+   for(const ch of channelList.filter(c=>c.type===ChannelType.GuildCategory)){
+    await ch.delete("Someone's Heaven community reset");removed.categories++;
+   }
+   const botTop=(g.members.me??await g.members.fetchMe()).roles.highest;
+   for(const role of [...g.roles.cache.values()].sort((a,b)=>b.position-a.position)){
+    if(role.id===g.id||role.managed||role.position>=botTop.position)continue;
+    await role.delete("Someone's Heaven community reset");removed.roles++;
+   }
    const roleSpecs=[{name:"운영진",color:0xD4AF37,hoist:true,mentionable:false},{name:"멤버",color:0x5865F2,hoist:true,mentionable:false},{name:"VIP",color:0x9B59B6,hoist:true,mentionable:false},{name:"이벤트 알림",color:0x57F287,hoist:false,mentionable:true}];
    for(const spec of roleSpecs){if(g.roles.cache.some(r=>r.name===spec.name)){existing.roles++;continue;}await g.roles.create({...spec,reason:"커뮤니티 기본 역할 자동 구성"});created.roles++;}
    const groups=[
@@ -76,7 +90,7 @@ async function run(i){
     if(category)existing.categories++;else{category=await g.channels.create({name:group.name,type:ChannelType.GuildCategory,reason:"커뮤니티 기본 구조 자동 구성"});created.categories++;}
     for(const item of group.channels){const [name,kind,topic]=item,type=kind==="voice"?ChannelType.GuildVoice:ChannelType.GuildText;const found=g.channels.cache.find(c=>c.parentId===category.id&&c.name===name&&c.type===type);if(found){existing.channels++;continue;}await g.channels.create({name,type,parent:category.id,...(topic?{topic}:{}),reason:"커뮤니티 기본 구조 자동 구성"});created.channels++;}
    }
-   return i.editReply("🏛️ **커뮤니티 서버 구성을 완료했습니다!**\n\n생성한 항목: 카테고리 "+created.categories+"개 · 채널 "+created.channels+"개 · 역할 "+created.roles+"개\n이미 존재해 건너뛴 항목: 카테고리 "+existing.categories+"개 · 채널 "+existing.channels+"개 · 역할 "+existing.roles+"개\n\n기존 채널과 역할은 삭제하거나 변경하지 않았습니다. 운영진·멤버 역할 배정과 채널별 세부 권한은 서버 상황에 맞게 설정해 주세요.");
+   return i.editReply("🧹 **기존 서버 구성 초기화 및 재생성 완료!**\n\n삭제한 항목: 카테고리 "+removed.categories+"개 · 채널 "+removed.channels+"개 · 역할 "+removed.roles+"개\n새로 생성한 항목: 카테고리 "+created.categories+"개 · 채널 "+created.channels+"개 · 역할 "+created.roles+"개\n\n⚠️ 기존 채널의 메시지와 일반 역할 배정은 복구할 수 없습니다. 봇 관리 권한 밖의 역할과 통합 관리 역할은 보호되어 삭제되지 않았습니다.");
   }catch(error){console.error("communitysetup failed:",{guildId:g.id,code:error.code,message:error.message});return i.editReply("일부 항목을 만들다가 중단됐습니다. 봇의 채널 관리·역할 관리 권한과 역할 위치를 확인해 주세요.\n생성됨: 카테고리 "+created.categories+"개 · 채널 "+created.channels+"개 · 역할 "+created.roles+"개").catch(()=>{});}
  }
  if(n==="help")return i.reply({embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle("Someone’s Heaven | 명령어 안내").setDescription("**커뮤니티**\n`/profile` `/rank` `/leaderboard` `/balance` `/daily` `/shop` `/buy` `/pay`\n`/ticketpanel` `/ticket` `/ticketclaim` `/ticketstatus` `/ticketadd` `/ticketremove` `/suggest` `/poll` `/pollclose` `/pollresults` `/say`\n\n**인증**\n`/verifysetup`\n\n**운영 관리**\n`/warn` `/warnings` `/unwarn` `/timeout` `/kick` `/ban` `/clear` `/automod`\n`/announce` `/config` `/welcome` `/levelrole`\n\n**서버 정보**\n`/serverinfo` `/userinfo` `/avatar` `/ping`\n\n**도움말**\n명령어가 보이지 않으면 봇의 서버 권한과 Discord 앱 명령어 동기화를 확인해 주세요.").setFooter({text:"Some commands require server permissions."})],ephemeral:true});
