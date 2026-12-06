@@ -35,7 +35,8 @@ const cmds = [
  new SlashCommandBuilder().setName("verifysetup").setDescription("버튼 인증 시스템 설치").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).addChannelOption(o=>o.setName("channel").setDescription("인증 패널을 게시할 채널").addChannelTypes(ChannelType.GuildText).setRequired(true)).addRoleOption(o=>o.setName("verified_role").setDescription("인증 완료 시 지급할 역할").setRequired(true)).addRoleOption(o=>o.setName("pending_role").setDescription("미인증 멤버에게 지급할 제한 역할")).addStringOption(o=>o.setName("message").setDescription("인증 안내 문구").setMaxLength(1000)),
  new SlashCommandBuilder().setName("welcome").setDescription("환영 채널과 메시지 설정").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).addChannelOption(o=>o.setName("channel").setDescription("환영 메시지를 보낼 채널").addChannelTypes(ChannelType.GuildText).setRequired(true)).addStringOption(o=>o.setName("message").setDescription("{user}, {server} 사용 가능").setMaxLength(500)).addRoleOption(o=>o.setName("role").setDescription("신규 멤버에게 자동 지급할 역할")),
  new SlashCommandBuilder().setName("levelrole").setDescription("레벨 달성 보상 역할 설정").setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles).addIntegerOption(o=>o.setName("level").setDescription("필요 레벨 (1~100)").setMinValue(1).setMaxValue(100).setRequired(true)).addRoleOption(o=>o.setName("role").setDescription("지급할 역할").setRequired(true))
- ,new SlashCommandBuilder().setName("serverinfo").setDescription("현재 서버 정보 확인"),
+ ,new SlashCommandBuilder().setName("communitysetup").setDescription("종합 커뮤니티 서버 구조 자동 생성").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
+ new SlashCommandBuilder().setName("serverinfo").setDescription("현재 서버 정보 확인"),
  new SlashCommandBuilder().setName("userinfo").setDescription("서버 멤버 정보 확인").addUserOption(o=>o.setName("user").setDescription("조회할 멤버")),
  new SlashCommandBuilder().setName("avatar").setDescription("멤버 프로필 사진 보기").addUserOption(o=>o.setName("user").setDescription("조회할 멤버"))
 
@@ -52,6 +53,32 @@ async function run(i){
  const n=i.commandName; let g=i.guild; if(!g && i.guildId){try{g=await i.client.guilds.fetch(i.guildId);}catch(error){console.error("Guild fetch failed:",{command:n,guildId:i.guildId,code:error.code,message:error.message});}} const u=i.user;
  if(n==="ping")return i.reply({content:"🏓 Pong!",ephemeral:false});
  if(n==="say"){const message=i.options.getString("message",true);if(!i.guildId||!i.channelId)return i.reply({content:"/say는 서버 채널에서만 사용할 수 있습니다.",ephemeral:true});try{await i.reply({content:"메시지를 전송했습니다.",ephemeral:true});await i.followUp({content:message,ephemeral:false,allowedMentions:{parse:[]}});return;}catch(error){console.error("/say interaction send failed:",{guildId:i.guildId,channelId:i.channelId,code:error.code,message:error.message});if(i.replied||i.deferred)return i.followUp({content:"공개 메시지를 전송하지 못했습니다. 이 채널에서 앱 응답을 사용할 수 있는지 확인해 주세요.",ephemeral:true}).catch(()=>{});return i.reply({content:"메시지를 전송하지 못했습니다.",ephemeral:true}).catch(()=>{});}}
+ if(n==="communitysetup"){
+  if(!i.guildId||!g)return i.reply({content:"서버에서만 사용할 수 있습니다.",ephemeral:true});
+  await i.deferReply({ephemeral:true});
+  const me=g.members.me??await g.members.fetchMe();
+  if(!me.permissions.has(PermissionFlagsBits.ManageChannels)||!me.permissions.has(PermissionFlagsBits.ManageRoles))return i.editReply("봇에게 **채널 관리** 및 **역할 관리** 권한이 필요합니다.");
+  const created={categories:0,channels:0,roles:0},existing={categories:0,channels:0,roles:0};
+  try{
+   await g.channels.fetch();await g.roles.fetch();
+   const roleSpecs=[{name:"운영진",color:0xD4AF37,hoist:true,mentionable:false},{name:"멤버",color:0x5865F2,hoist:true,mentionable:false},{name:"VIP",color:0x9B59B6,hoist:true,mentionable:false},{name:"이벤트 알림",color:0x57F287,hoist:false,mentionable:true}];
+   for(const spec of roleSpecs){if(g.roles.cache.some(r=>r.name===spec.name)){existing.roles++;continue;}await g.roles.create({...spec,reason:"커뮤니티 기본 역할 자동 구성"});created.roles++;}
+   const groups=[
+    {name:"📌 안내",channels:[["공지사항","text","서버의 공식 공지사항입니다."],["서버-규칙","text","커뮤니티 이용 규칙을 확인해 주세요."],["역할-선택","text","관심 있는 역할과 알림을 선택하는 공간입니다."],["업데이트-소식","text","서버와 봇의 업데이트 소식입니다."]]},
+    {name:"💬 커뮤니티",channels:[["자유-채팅","text","자유롭게 대화해 보세요."],["잡담","text","가벼운 이야기와 일상을 나누는 공간입니다."],["질문과-답변","text","궁금한 점을 질문하고 답변해 주세요."],["사진-영상","text","사진과 영상을 공유하는 공간입니다."],["건의사항","text","커뮤니티에 대한 의견을 남겨 주세요."]]},
+    {name:"🎮 활동",channels:[["게임-이야기","text","게임 소식과 플레이 이야기를 나눠요."],["게임-모집","text","함께 게임할 멤버를 찾아보세요."],["이벤트","text","진행 중인 이벤트와 참여 안내입니다."],["투표","text","커뮤니티 투표가 게시됩니다."]]},
+    {name:"🏆 랭킹",channels:[["레벨-랭킹","text","멤버 레벨과 활동 랭킹을 확인해요."],["활동-랭킹","text","커뮤니티 활동 현황입니다."],["포인트-랭킹","text","포인트 랭킹을 확인해요."]]},
+    {name:"🎫 지원",channels:[["문의-안내","text","문의 티켓을 생성하는 방법을 안내합니다."],["신고-접수","text","문제가 발생하면 운영진에게 알려 주세요."],["운영-기록","text","운영 관련 기록을 관리합니다."]]},
+    {name:"🔊 음성 채널",channels:[["라운지","voice"],["게임방-1","voice"],["게임방-2","voice"],["음악-감상","voice"]]}
+   ];
+   for(const group of groups){
+    let category=g.channels.cache.find(c=>c.type===ChannelType.GuildCategory&&c.name===group.name);
+    if(category)existing.categories++;else{category=await g.channels.create({name:group.name,type:ChannelType.GuildCategory,reason:"커뮤니티 기본 구조 자동 구성"});created.categories++;}
+    for(const item of group.channels){const [name,kind,topic]=item,type=kind==="voice"?ChannelType.GuildVoice:ChannelType.GuildText;const found=g.channels.cache.find(c=>c.parentId===category.id&&c.name===name&&c.type===type);if(found){existing.channels++;continue;}await g.channels.create({name,type,parent:category.id,...(topic?{topic}:{}),reason:"커뮤니티 기본 구조 자동 구성"});created.channels++;}
+   }
+   return i.editReply("🏛️ **커뮤니티 서버 구성을 완료했습니다!**\n\n생성한 항목: 카테고리 "+created.categories+"개 · 채널 "+created.channels+"개 · 역할 "+created.roles+"개\n이미 존재해 건너뛴 항목: 카테고리 "+existing.categories+"개 · 채널 "+existing.channels+"개 · 역할 "+existing.roles+"개\n\n기존 채널과 역할은 삭제하거나 변경하지 않았습니다. 운영진·멤버 역할 배정과 채널별 세부 권한은 서버 상황에 맞게 설정해 주세요.");
+  }catch(error){console.error("communitysetup failed:",{guildId:g.id,code:error.code,message:error.message});return i.editReply("일부 항목을 만들다가 중단됐습니다. 봇의 채널 관리·역할 관리 권한과 역할 위치를 확인해 주세요.\n생성됨: 카테고리 "+created.categories+"개 · 채널 "+created.channels+"개 · 역할 "+created.roles+"개").catch(()=>{});}
+ }
  if(n==="help")return i.reply({embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle("Someone’s Heaven | 명령어 안내").setDescription("**커뮤니티**\n`/profile` `/rank` `/leaderboard` `/balance` `/daily` `/shop` `/buy` `/pay`\n`/ticketpanel` `/ticket` `/ticketclaim` `/ticketstatus` `/ticketadd` `/ticketremove` `/suggest` `/poll` `/pollclose` `/pollresults` `/say`\n\n**인증**\n`/verifysetup`\n\n**운영 관리**\n`/warn` `/warnings` `/unwarn` `/timeout` `/kick` `/ban` `/clear` `/automod`\n`/announce` `/config` `/welcome` `/levelrole`\n\n**서버 정보**\n`/serverinfo` `/userinfo` `/avatar` `/ping`\n\n**도움말**\n명령어가 보이지 않으면 봇의 서버 권한과 Discord 앱 명령어 동기화를 확인해 주세요.").setFooter({text:"Some commands require server permissions."})],ephemeral:true});
  if(!g){console.warn("Guild context missing for command", {command:n,guildId:i.guildId,context:i.context,channelId:i.channelId,appPermissions:i.appPermissions});return i.reply({content:"이 서버에 Someone’s Heaven 봇이 정식으로 추가되어 있지 않거나 서버 접근 권한이 없습니다. 서버 설정 → 앱 → 설치된 앱에서 봇이 설치되어 있는지 확인하고, 없다면 아래 초대 링크로 서버에 추가해 주세요. https://discord.com/oauth2/authorize?client_id=1578666234898030624&scope=bot%20applications.commands",ephemeral:false});}
  ensureUser.run(g.id,u.id);
