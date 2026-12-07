@@ -107,11 +107,9 @@ async function run(i){
   }
   const attendance=g.channels.cache.find(c=>c.name==="📅・출석체크"&&c.isTextBased());
   if(attendance){
-   const marker=db.prepare("SELECT value FROM bot_meta WHERE key=?").get("community_setup_attendance_"+g.id);
-   if(!marker){
-    await attendance.send({embeds:[new EmbedBuilder().setColor(0x57F287).setTitle("📅 매일 출석체크").setDescription("매일 `/attendance` 또는 `/출첵` 대신 `/attendance` 명령어로 출석하고 뽑기권을 받으세요!\n\n🎟️ 기본 보상: 뽑기권 3장\n🔥 7일 연속 출석: 추가 2장\n🏆 `/rafflerank`로 출석 랭킹 확인\n🎁 `/raffle`로 공개 뽑기 패널 게시").setFooter({text:"Someone’s Heaven Community"})]});
-    db.prepare("INSERT INTO bot_meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run("community_setup_attendance_"+g.id,String(Date.now()));
-   }
+   const recent=await attendance.messages.fetch({limit:50}).catch(()=>null);
+   const alreadyPosted=recent?.some(m=>m.author.id===i.client.user.id&&m.embeds.some(e=>e.title==="📅 매일 출석체크"));
+   if(!alreadyPosted)await attendance.send({embeds:[new EmbedBuilder().setColor(0x57F287).setTitle("📅 매일 출석체크").setDescription("채팅에 `출첵`이라고 입력하거나 `/attendance` 명령어를 사용해 출석하세요.\n\n🎟️ 기본 보상: 뽑기권 3장\n🔥 7일 연속 출석: 추가 2장\n🏆 `/rafflerank`로 출석 랭킹 확인\n🎁 `/raffle`로 공개 뽑기 패널 게시").setFooter({text:"Someone’s Heaven Community"})]});
   }
   return i.editReply("✅ 커뮤니티 기본 구성을 완료했습니다.\n역할 신규 생성: "+madeRoles.length+"개\n채널 신규 생성: "+createdChannels.length+"개\n기존 채널 유지: "+existingChannels.length+"개\n\n기존 채널은 삭제하거나 이름을 변경하지 않았습니다. 역할 권한은 안전하게 기본 권한 없음으로 생성했습니다. 운영진 전용 카테고리는 운영진·관리자와 봇만 볼 수 있습니다.");
  }
