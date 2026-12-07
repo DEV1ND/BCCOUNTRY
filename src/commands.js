@@ -16,6 +16,7 @@ const cmds = [
  new SlashCommandBuilder().setName("raffle").setDescription("모두가 참여할 수 있는 공개 뽑기 패널 게시"),
  new SlashCommandBuilder().setName("rafle").setDescription("모두가 참여할 수 있는 공개 뽑기 패널 게시"),
  new SlashCommandBuilder().setName("rafflerank").setDescription("연속 출석 랭킹 확인"),
+ new SlashCommandBuilder().setName("communitysetup").setDescription("커뮤니티 서버 채널과 역할 자동 구성").setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
  new SlashCommandBuilder().setName("warn").setDescription("멤버 경고 기록").setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers).addUserOption(o=>o.setName("user").setDescription("대상").setRequired(true)).addStringOption(o=>o.setName("reason").setDescription("사유").setRequired(true)),
  new SlashCommandBuilder().setName("warnings").setDescription("경고 내역 조회").setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers).addUserOption(o=>o.setName("user").setDescription("대상").setRequired(true)),
  new SlashCommandBuilder().setName("unwarn").setDescription("경고 기록 한 건 삭제").setDefaultMemberPermissions(PermissionFlagsBits.ModerateMembers).addIntegerOption(o=>o.setName("id").setDescription("삭제할 경고 번호").setMinValue(1).setRequired(true)),
@@ -63,6 +64,57 @@ async function run(i){
  if(n==="help")return i.reply({embeds:[new EmbedBuilder().setColor(0x5865F2).setTitle("Someone’s Heaven | 명령어 안내").setDescription("**커뮤니티**\n`/profile` `/rank` `/leaderboard` `/balance` `/attendance` `/daily` `/raffle` `/rafle` `/rafflerank` `/shop` `/buy` `/pay`\n`/ticketpanel` `/ticket` `/ticketclaim` `/ticketstatus` `/ticketadd` `/ticketremove` `/suggest` `/poll` `/pollclose` `/pollresults` `/say`\n\n**인증**\n`/verifysetup`\n\n**운영 관리**\n`/warn` `/warnings` `/unwarn` `/timeout` `/kick` `/ban` `/clear` `/automod`\n`/announce` `/config` `/welcome` `/levelrole`\n\n**서버 정보**\n`/serverinfo` `/userinfo` `/avatar` `/ping`\n\n**도움말**\n명령어가 보이지 않으면 봇의 서버 권한과 Discord 앱 명령어 동기화를 확인해 주세요.").setFooter({text:"Some commands require server permissions."})],ephemeral:true});
  if(!g){console.warn("Guild context missing for command", {command:n,guildId:i.guildId,context:i.context,channelId:i.channelId,appPermissions:i.appPermissions});return i.reply({content:"이 서버에 Someone’s Heaven 봇이 정식으로 추가되어 있지 않거나 서버 접근 권한이 없습니다. 서버 설정 → 앱 → 설치된 앱에서 봇이 설치되어 있는지 확인하고, 없다면 아래 초대 링크로 서버에 추가해 주세요. https://discord.com/oauth2/authorize?client_id=1578666234898030624&scope=bot%20applications.commands",ephemeral:false});}
  ensureUser.run(g.id,u.id);
+ if(n==="communitysetup"){
+  if(!i.memberPermissions?.has(PermissionFlagsBits.ManageGuild))return i.reply({content:"서버 관리 권한이 필요합니다.",ephemeral:true});
+  await i.deferReply({ephemeral:true});
+  const roleNames=["서버 소유자 / Server Owner","관리자 / Administrator","운영진 / Moderator","이벤트 담당 / Event Manager","VIP 회원 / VIP Member","우수 회원 / Premium Member","일반 회원 / Member","신규 회원 / New Member","봇 / Bot"];
+  const roleMap=new Map(g.roles.cache.map(r=>[r.name,r]));
+  const madeRoles=[];
+  for(const name of roleNames){
+   if(!roleMap.has(name)){
+    const role=await g.roles.create({name,permissions:[],reason:"Someone’s Heaven 커뮤니티 기본 역할 구성"});
+    roleMap.set(name,role);madeRoles.push(name);
+   }
+  }
+  const structure=[
+   {category:"📢・안내",channels:[["📜・서버-규칙","text"],["📢・공지사항","text"],["📋・서버-소식","text"],["🎭・역할-선택","text"]]},
+   {category:"💬・커뮤니티",channels:[["💬・자유채팅","text"],["🌿・일상-이야기","text"],["📸・사진-공유","text"],["❓・질문-답변","text"]]},
+   {category:"🎁・출석-및-이벤트",channels:[["📅・출석체크","text"],["🎟️・뽑기-이벤트","text"],["🏆・출석-랭킹","text"],["🎉・이벤트-안내","text"]]},
+   {category:"💰・경제-시스템",channels:[["🪙・크레딧-확인","text"],["🛒・크레딧-상점","text"],["💸・크레딧-거래","text"]]},
+   {category:"🤖・봇",channels:[["🤖・봇-명령어","text"],["🛠️・봇-문의","text"]]},
+   {category:"🔊・음성",channels:[["🔊・일반-음성","voice"],["🎮・게임-음성","voice"]]},
+   {category:"🔒・운영진",private:true,channels:[["📋・운영진-회의","text"],["🚨・신고-접수","text"],["🧾・관리-로그","text"]]}
+  ];
+  const createdChannels=[],existingChannels=[];
+  for(const group of structure){
+   let category=g.channels.cache.find(c=>c.type===ChannelType.GuildCategory&&c.name===group.category);
+   if(!category)category=await g.channels.create({name:group.category,type:ChannelType.GuildCategory,reason:"Someone’s Heaven 커뮤니티 기본 구조 구성"});
+   for(const [name,type] of group.channels){
+    const existing=g.channels.cache.find(c=>c.name===name&&c.parentId===category.id);
+    if(existing){existingChannels.push(name);continue;}
+    const options={name,type:type==="voice"?ChannelType.GuildVoice:ChannelType.GuildText,parent:category.id,reason:"Someone’s Heaven 커뮤니티 기본 구조 구성"};
+    if(group.private){
+     const staff=roleMap.get("운영진 / Moderator"),admin=roleMap.get("관리자 / Administrator");
+     options.permissionOverwrites=[
+      {id:g.roles.everyone.id,deny:[PermissionFlagsBits.ViewChannel]},
+      {id:staff.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.Connect]},
+      {id:admin.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.Connect]},
+      {id:i.client.user.id,allow:[PermissionFlagsBits.ViewChannel,PermissionFlagsBits.SendMessages,PermissionFlagsBits.ReadMessageHistory,PermissionFlagsBits.ManageChannels]}
+     ];
+    }
+    await g.channels.create(options);createdChannels.push(name);
+   }
+  }
+  const attendance=g.channels.cache.find(c=>c.name==="📅・출석체크"&&c.isTextBased());
+  if(attendance){
+   const marker=db.prepare("SELECT value FROM bot_meta WHERE key=?").get("community_setup_attendance_"+g.id);
+   if(!marker){
+    await attendance.send({embeds:[new EmbedBuilder().setColor(0x57F287).setTitle("📅 매일 출석체크").setDescription("매일 `/attendance` 또는 `/출첵` 대신 `/attendance` 명령어로 출석하고 뽑기권을 받으세요!\n\n🎟️ 기본 보상: 뽑기권 3장\n🔥 7일 연속 출석: 추가 2장\n🏆 `/rafflerank`로 출석 랭킹 확인\n🎁 `/raffle`로 공개 뽑기 패널 게시").setFooter({text:"Someone’s Heaven Community"})]});
+    db.prepare("INSERT INTO bot_meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run("community_setup_attendance_"+g.id,String(Date.now()));
+   }
+  }
+  return i.editReply("✅ 커뮤니티 기본 구성을 완료했습니다.\n역할 신규 생성: "+madeRoles.length+"개\n채널 신규 생성: "+createdChannels.length+"개\n기존 채널 유지: "+existingChannels.length+"개\n\n기존 채널은 삭제하거나 이름을 변경하지 않았습니다. 역할 권한은 안전하게 기본 권한 없음으로 생성했습니다. 운영진 전용 카테고리는 운영진·관리자와 봇만 볼 수 있습니다.");
+ }
  if(n==="rank"){const m=getUser.get(g.id,u.id),level=Math.floor(Math.sqrt(m.xp/100)),current=level*level*100,next=(level+1)*(level+1)*100,progress=m.xp-current,need=next-current,pct=Math.min(100,Math.floor(progress/need*100)),bar="🟩".repeat(Math.floor(pct/10))+"⬛".repeat(10-Math.floor(pct/10));return i.reply({embeds:[new EmbedBuilder().setColor(0x57F287).setTitle("📈 "+u.username+"님의 레벨").setThumbnail(u.displayAvatarURL()).addFields({name:"레벨",value:"**Lv. "+level+"**",inline:true},{name:"총 경험치",value:m.xp.toLocaleString()+" X 크레딧",inline:true},{name:"다음 레벨",value:bar+"\n"+progress.toLocaleString()+" / "+need.toLocaleString()+" XP · "+pct+"%",inline:false}).setFooter({text:"메시지 활동으로 경험치를 얻을 수 있어요."})]});}
  if(n==="leaderboard"){const rows=db.prepare("SELECT user_id,xp FROM users WHERE guild_id=? ORDER BY xp DESC LIMIT 10").all(g.id);const medals=["🥇","🥈","🥉"];const desc=rows.length?rows.map((r,k)=>(medals[k]||("**"+(k+1)+".**"))+" <@"+r.user_id+"> — **"+r.xp.toLocaleString()+" XP**").join("\n"):"아직 기록이 없습니다.";const mine=db.prepare("SELECT COUNT(*)+1 AS rank FROM users WHERE guild_id=? AND xp>(SELECT xp FROM users WHERE guild_id=? AND user_id=?)").get(g.id,g.id,u.id)?.rank;return i.reply({embeds:[new EmbedBuilder().setColor(0xF1C40F).setTitle("🏆 서버 경험치 TOP 10").setDescription(desc).addFields({name:"내 순위",value:mine?mine+"위":"아직 순위 없음",inline:true}).setFooter({text:"Someone’s Heaven 랭킹"})]});}
  if(n==="balance"){return i.reply({content:"보유 크레딧: **"+getUser.get(g.id,u.id).coins.toLocaleString()+" 크레딧**",ephemeral:false});}
