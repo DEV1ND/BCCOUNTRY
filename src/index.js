@@ -2,7 +2,7 @@ require("dotenv").config();
 const express=require("express");
 const {Client,GatewayIntentBits,Events,EmbedBuilder,PermissionFlagsBits,ChannelType,ActionRowBuilder,ButtonBuilder,ButtonStyle,AttachmentBuilder}=require("discord.js");
 const {db,ready}=require("./db");
-const {run,cmds}=require("./commands");
+const {run,cmds,claimAttendance}=require("./commands");
 if(!process.env.DISCORD_TOKEN){console.error("DISCORD_TOKEN 환경변수가 필요합니다.");process.exit(1);}
 const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.GuildMessages,GatewayIntentBits.GuildMembers,GatewayIntentBits.MessageContent]});
 client.once(Events.ClientReady,async readyClient=>{try{const expectedId=process.env.DISCORD_CLIENT_ID||"1578666234898030624";console.log("Discord application identity:",{applicationId:readyClient.application.id,expectedApplicationId:expectedId,botUserId:readyClient.user.id});if(readyClient.application.id!==expectedId)console.error("DISCORD APP ID MISMATCH: bot token belongs to a different application.");const payload=cmds.map(command=>command.toJSON());console.log("Slash command context config:",payload.map(command=>({name:command.name,integration_types:command.integration_types,contexts:command.contexts})));const registered=await readyClient.application.commands.set(payload);console.log("Global slash commands synced:",registered.size,"application:",readyClient.application.id);}catch(error){console.error("Global slash command sync failed:",error);}});
@@ -10,6 +10,7 @@ let botState="starting",botLastError=null;
 async function startDiscordBot(){if(client.isReady()){botState="online";return {ok:true,status:botState};}if(botState==="connecting")return {ok:true,status:botState};if(!process.env.DISCORD_TOKEN)throw new Error("DISCORD_TOKEN 환경변수가 필요합니다.");botState="connecting";botLastError=null;try{await client.login(process.env.DISCORD_TOKEN);return {ok:true,status:botState};}catch(error){botState="offline";botLastError=String(error.message||error).slice(0,240);throw error;}}
 function stopDiscordBot(){if(!client.isReady()&&botState==="offline")return {ok:true,status:botState};client.destroy();botState="offline";return {ok:true,status:botState};}
 const xpCooldown=new Map();
+const getAttendance=db.prepare("SELECT * FROM attendance WHERE guild_id=? AND user_id=?");
 const app=express();
 app.use(express.json({limit:"32kb"}));
 app.disable("x-powered-by");
