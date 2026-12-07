@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS dashboard_users (user_id TEXT PRIMARY KEY,username TE
 CREATE TABLE IF NOT EXISTS admin_audit (id INTEGER PRIMARY KEY AUTOINCREMENT,admin_id TEXT NOT NULL,action TEXT NOT NULL,created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS config (guild_id TEXT PRIMARY KEY,welcome_channel TEXT,log_channel TEXT,suggestion_channel TEXT,ticket_category TEXT,welcome_text TEXT DEFAULT '환영합니다 {user}님!',automod_enabled INTEGER NOT NULL DEFAULT 0,welcome_role TEXT,verification_channel TEXT,verified_role TEXT,pending_role TEXT);
 CREATE TABLE IF NOT EXISTS users (guild_id TEXT NOT NULL,user_id TEXT NOT NULL,xp INTEGER NOT NULL DEFAULT 0,coins INTEGER NOT NULL DEFAULT 0,last_daily INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(guild_id,user_id));
+CREATE TABLE IF NOT EXISTS attendance (guild_id TEXT NOT NULL,user_id TEXT NOT NULL,last_day TEXT NOT NULL,streak INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL DEFAULT 0,tickets INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(guild_id,user_id));
 CREATE TABLE IF NOT EXISTS warnings (id INTEGER PRIMARY KEY AUTOINCREMENT,guild_id TEXT NOT NULL,user_id TEXT NOT NULL,moderator_id TEXT NOT NULL,reason TEXT NOT NULL,created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS tickets (channel_id TEXT PRIMARY KEY,guild_id TEXT NOT NULL,owner_id TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'open',created_at INTEGER NOT NULL,assigned_to TEXT,ticket_type TEXT);
 CREATE TABLE IF NOT EXISTS suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT,guild_id TEXT NOT NULL,user_id TEXT NOT NULL,channel_id TEXT NOT NULL,message_id TEXT,content TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'pending',created_at INTEGER NOT NULL);
@@ -33,7 +34,7 @@ addColumn("ALTER TABLE polls ADD COLUMN status TEXT NOT NULL DEFAULT 'open'");
 
 const API_URL = process.env.DB_API_URL;
 const API_TOKEN = process.env.DB_API_TOKEN;
-const TABLES = ["dashboard_sessions","dashboard_users","admin_audit","config","users","warnings","tickets","suggestions","inventory","level_roles","polls","poll_votes","ticket_panels","dm_consents"];
+const TABLES = ["dashboard_sessions","dashboard_users","admin_audit","config","users","warnings","tickets","suggestions","inventory","level_roles","polls","poll_votes","ticket_panels","dm_consents","attendance"];
 let readyForWrites = false;
 let transactionBuffer = null;
 let writeQueue = Promise.resolve();
@@ -74,7 +75,7 @@ async function initializeD1() {
     readyForWrites = true;
     return;
   }
-  await d1({ mode: "batch", statements: [{ sql: "CREATE TABLE IF NOT EXISTS dm_consents (guild_id TEXT NOT NULL,user_id TEXT NOT NULL,opted_at INTEGER NOT NULL,PRIMARY KEY(guild_id,user_id))" }] });
+  await d1({ mode: "batch", statements: [{ sql: "CREATE TABLE IF NOT EXISTS dm_consents (guild_id TEXT NOT NULL,user_id TEXT NOT NULL,opted_at INTEGER NOT NULL,PRIMARY KEY(guild_id,user_id))" },{ sql: "CREATE TABLE IF NOT EXISTS attendance (guild_id TEXT NOT NULL,user_id TEXT NOT NULL,last_day TEXT NOT NULL,streak INTEGER NOT NULL DEFAULT 0,total INTEGER NOT NULL DEFAULT 0,tickets INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(guild_id,user_id))" }] });
   const remoteRows = {};
   let remoteCount = 0;
   for (const table of TABLES) {
